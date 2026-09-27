@@ -1,0 +1,73 @@
+trigger:
+  branches:
+    include:
+      - master
+
+pr:
+  branches:
+    include:
+      - master
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  buildConfiguration: Release
+  azureServiceConnection: CONFIGURAR_EN_AZURE_DEVOPS
+  webAppName: CONFIGURAR_EN_AZURE_DEVOPS
+
+steps:
+  - task: UseDotNet@2
+    displayName: Usar .NET 8
+    inputs:
+      packageType: sdk
+      version: 8.0.x
+
+  - task: DotNetCoreCLI@2
+    displayName: Restaurar dependencias
+    inputs:
+      command: restore
+      projects: MuniTrack-API.sln
+
+  - task: DotNetCoreCLI@2
+    displayName: Compilar en Release
+    inputs:
+      command: build
+      projects: MuniTrack-API.sln
+      arguments: --configuration $(buildConfiguration) --no-restore /warnaserror
+
+  - task: DotNetCoreCLI@2
+    displayName: Ejecutar pruebas
+    inputs:
+      command: test
+      projects: MuniTrack-API.sln
+      arguments: --configuration $(buildConfiguration) --no-build --collect:"XPlat Code Coverage"
+
+  - task: DotNetCoreCLI@2
+    displayName: Publicar API
+    inputs:
+      command: publish
+      publishWebProjects: false
+      projects: MuniTrack-API/00-MuniTrackAPI.csproj
+      arguments: --configuration $(buildConfiguration) --no-build --output $(Build.ArtifactStagingDirectory)/api
+      zipAfterPublish: true
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publicar artefacto
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)/api
+      artifact: munitrack-api
+
+  - task: AzureWebApp@1
+    displayName: Desplegar en Azure App Service
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/master'), ne(variables['Build.Reason'], 'PullRequest'))
+    inputs:
+      azureSubscription: $(azureServiceConnection)
+      appType: webAppLinux
+      appName: $(webAppName)
+      package: $(Build.ArtifactStagingDirectory)/api/**/*.zip
+
+  - bash: |
+      curl --fail --silent --show-error --retry 5 --retry-delay 10 "https://$(webAppName).azurewebsites.net/health"
+    displayName: Comprobar health check
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/master'), ne(variables['Build.Reason'], 'PullRequest'))

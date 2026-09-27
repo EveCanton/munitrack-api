@@ -1,6 +1,29 @@
 @MuniTrack_API_HostAddress = http://localhost:5216
+@token = PEGAR_TOKEN_AQUI
 
-GET {{MuniTrack_API_HostAddress}}/weatherforecast/
+GET {{MuniTrack_API_HostAddress}}/health
 Accept: application/json
+
+###
+
+POST {{MuniTrack_API_HostAddress}}/api/auth/operators/login
+Content-Type: application/json
+
+{
+  "nLegajo": 123456,
+  "password": "CAMBIAR_CONTRASEÑA"
+}
+
+###
+
+GET {{MuniTrack_API_HostAddress}}/api/areas
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+GET {{MuniTrack_API_HostAddress}}/api/geography/normalize-address?address=San%20Martin%20100
+Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
