@@ -12,7 +12,7 @@ namespace Infrastructure.Repository
 {
     public class OperatorRepository : BaseRepository<Operator>, IOperatorRepository
     {
-     
+
         public OperatorRepository(MuniDbContext _context) : base(_context)
         {
 
@@ -23,7 +23,6 @@ namespace Infrastructure.Repository
             _muniDbContext.Operators.Add(Operator);
             _muniDbContext.SaveChanges();
         }
-
         public List<Operator> GetOperators()
         {
             return _muniDbContext.Operators.ToList();

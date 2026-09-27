@@ -21,5 +21,6 @@ namespace Infrastructure.Repository
         {
             return _muniDbContext.Set<T>().ToList();
         }
+
     }
 }
