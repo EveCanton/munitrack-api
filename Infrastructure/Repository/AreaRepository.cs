@@ -1,50 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Domain.Entities;
 using Domain.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Repository
+namespace Infrastructure.Repository;
+
+public sealed class AreaRepository(MuniDbContext context) : IAreaRepository
 {
-    public class AreaRepository: BaseRepository<Area>, IAreaRepository
-    {
-        public AreaRepository(MuniDbContext _context) : base(_context)
-        {
+    public async Task<IReadOnlyList<Area>> GetAllAsync(CancellationToken cancellationToken) =>
+        await context.Areas.AsNoTracking().OrderBy(item => item.Name).ToListAsync(cancellationToken);
 
-        }
+    public Task<Area?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
+        context.Areas.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
-        public void AddArea(Area Area)
-        {
-            _muniDbContext.Areas.Add(Area);
-            _muniDbContext.SaveChanges();
-        }
+    public Task<bool> ExistsByNameAsync(string name, int? excludingId, CancellationToken cancellationToken) =>
+        context.Areas.AnyAsync(
+            item => item.Name.ToLower() == name.ToLower() &&
+                    (!excludingId.HasValue || item.Id != excludingId.Value),
+            cancellationToken);
 
-        public List<Area> GetAreas()
-        {
-            return _muniDbContext.Areas.ToList();
-        }
-        public Area? GetAreaById(int id)
-        {
-            return _muniDbContext.Areas.FirstOrDefault(g => g.Id == id);
-        }
+    public async Task AddAsync(Area area, CancellationToken cancellationToken) =>
+        await context.Areas.AddAsync(area, cancellationToken);
 
-        public Area? GetAreaByName(string name)
-        {
-            return _muniDbContext.Areas.FirstOrDefault(g => g.Name == name);
-        }
-
-        public Area UpdateArea(Area Area)
-        {
-            _muniDbContext.Update(Area);
-            _muniDbContext.SaveChanges();
-            return Area;
-        }
-        public void DeleteArea(Area Area)
-        {
-            _muniDbContext.Remove(Area);
-            _muniDbContext.SaveChanges();
-        }
-    }
+    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
+        context.SaveChangesAsync(cancellationToken);
 }

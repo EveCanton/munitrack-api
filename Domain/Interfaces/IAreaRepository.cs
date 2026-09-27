@@ -1,21 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Domain.Entities;
 
-namespace Domain.Interfaces
-{
-    public interface IAreaRepository
-    {
-        void AddArea(Area Area);
-        List<Area> GetAreas();
-        Area? GetAreaById(int id);
-        Area? GetAreaByName(string name);
-        Area UpdateArea(Area Area);
-        void DeleteArea(Area Area);
+namespace Domain.Interfaces;
 
-    }
+public interface IAreaRepository
+{
+    Task<IReadOnlyList<Area>> GetAllAsync(CancellationToken cancellationToken);
+    Task<Area?> GetByIdAsync(int id, CancellationToken cancellationToken);
+    Task<bool> ExistsByNameAsync(string name, int? excludingId, CancellationToken cancellationToken);
+    Task AddAsync(Area area, CancellationToken cancellationToken);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -1,19 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Domain.Entities;
 
-namespace Domain.Interfaces
+namespace Domain.Interfaces;
+
+public interface IOperatorRepository
 {
-    public interface IOperatorRepository: IBaseRepository<Operator>
-    {
-        void AddOperator(Operator Operator);
-        List<Operator> GetOperators();
-        Operator? GetOperatorByDni(int NLegajo);
-        Operator UpdateOperator(Operator Operator);
-        void DeleteOperator(Operator Operator);
-        Operator? GetUserByNLegajoAndPassword(int NLegajo, string Password);
-    }
+    Task<IReadOnlyList<Operator>> GetAllAsync(CancellationToken cancellationToken);
+    Task<Operator?> GetByLegajoAsync(int legajo, CancellationToken cancellationToken);
+    Task<bool> ExistsByDniAsync(int dni, int? excludingLegajo, CancellationToken cancellationToken);
+    Task<bool> ExistsByEmailAsync(string email, int? excludingLegajo, CancellationToken cancellationToken);
+    Task AddAsync(Operator operatorEntity, CancellationToken cancellationToken);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
 }

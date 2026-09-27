@@ -1,21 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Application.Dtos;
-using Domain.Entities;
 
-namespace Application.Interfaces
+namespace Application.Interfaces;
+
+public interface IOperatorService
 {
-    public interface IOperatorService
-    {
-        List<Operator> GetOperators();
-        void CreateOperator(CreateOperatorDto Dto);
-        bool DeleteOperator(int dni);
-        Operator? GetOperatorByDni(int dni);
-        Operator UpdateOperator(int dni, UpdateOperatorDto Dto);
-        Operator? ValidateOper(AuthenticationDTO authDTO);
-
-    }
+    Task<IReadOnlyList<OperatorDto>> GetAllAsync(CancellationToken cancellationToken);
+    Task<OperatorDto> GetByLegajoAsync(int legajo, CancellationToken cancellationToken);
+    Task<OperatorDto> CreateAsync(CreateOperatorRequest request, CancellationToken cancellationToken);
+    Task<OperatorDto> UpdateAsync(int legajo, UpdateOperatorRequest request, CancellationToken cancellationToken);
+    Task DeleteAsync(int legajo, CancellationToken cancellationToken);
 }

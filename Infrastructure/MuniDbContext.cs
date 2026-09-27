@@ -1,142 +1,78 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Emit;
-using System.Reflection.Metadata;
-using System.Text;
-using System.Threading.Tasks;
 using Domain.Entities;
-using Domain.Enum;
 using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure
+namespace Infrastructure;
+
+public sealed class MuniDbContext(DbContextOptions<MuniDbContext> options) : DbContext(options)
 {
-    public class MuniDbContext : DbContext
+    public DbSet<Operator> Operators => Set<Operator>();
+    public DbSet<Citizen> Citizens => Set<Citizen>();
+    public DbSet<Incidence> Incidences => Set<Incidence>();
+    public DbSet<Area> Areas => Set<Area>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        public DbSet<Operator> Operators { get; set; }
-        public DbSet<Citizen> Citizens { get; set; }
-        public DbSet<Incidence> Incidences { get; set; }
-        public DbSet<Area> Areas { get; set; }
-        public MuniDbContext()
+        modelBuilder.Entity<Operator>(entity =>
         {
-        }
+            entity.HasKey(item => item.NLegajo);
+            entity.Property(item => item.Name).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.LastName).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.PasswordHash).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Phone).HasMaxLength(30).IsRequired();
+            entity.Property(item => item.Email).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Role).HasConversion<string>().HasMaxLength(30);
+            entity.HasIndex(item => item.DNI).IsUnique();
+            entity.HasIndex(item => item.Email).IsUnique();
+            entity.HasQueryFilter(item => !item.IsDeleted);
+        });
 
-        public MuniDbContext(DbContextOptions<MuniDbContext> options) : base(options)
+        modelBuilder.Entity<Citizen>(entity =>
         {
+            entity.HasKey(item => item.DNI);
+            entity.Property(item => item.Name).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.LastName).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Address).HasMaxLength(300).IsRequired();
+            entity.Property(item => item.Phone).HasMaxLength(30).IsRequired();
+            entity.Property(item => item.Email).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.PasswordHash).HasMaxLength(200).IsRequired();
+            entity.HasIndex(item => item.Email).IsUnique();
+            entity.HasQueryFilter(item => !item.IsDeleted);
+        });
 
-        }
-
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder) //ésto si es esencial para que por lo menos se cree la tabla vacía
+        modelBuilder.Entity<Area>(entity =>
         {
-            modelBuilder.Entity<Operator>().HasData(
-            new Operator
-            {
-                DNI = 46502865,
-                Name = "Micaela",
-                LastName = "Ortigoza",
-                NLegajo = 459850,
-                Password = "123abc",
-                Phone = "3416897542",
-                Email = "micaela@example.com",
-                Position = Role.OperatorElite,
-                Deleted = 0
-            },
-            new Operator
-            {
-                DNI = 43567210,
-                Name = "Lucas",
-                LastName = "Fernandez",
-                NLegajo = 459851,
-                Password = "abc12345",
-                Phone = "3416549871",
-                Email = "lucas@example.com",
-                Position = Role.OperatorBasic,
-                Deleted = 0
-            }
-            );
-            modelBuilder.Entity<Area>().HasData(
-                new Area
-                {
-                    Id = 1,
-                    Name = "Oficina Martin Fierro",
-                    Description = "Atiende trámites generales",
-                    Deleted = 0
-                },
-                new Area
-                {
-                    Id = 2,
-                    Name = "Oficina Gender",
-                    Description = "Atiende temas de género",
-                    Deleted = 0
-                }
-            );
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Name).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Description).HasMaxLength(500);
+            entity.HasIndex(item => item.Name).IsUnique();
+            entity.HasQueryFilter(item => !item.IsDeleted);
+        });
 
-            
-            modelBuilder.Entity<Incidence>().HasData(
-                new Incidence
-                {
-                    Id = 1,
-                    Date = DateTime.UtcNow,
-                    IncidenceType = IncidenceType.FoodBag,
-                    Description = "Luz rota en Av. Pellegrini 2000",
-                    State = IncidenceState.Started,
-                    Deleted = 0,
-                    AreaId = 1 
-                },
-                new Incidence
-                {
-                    Id = 2,
-                    Date = DateTime.UtcNow.AddDays(-2),
-                    IncidenceType = IncidenceType.Complaint,
-                    Description = "Bache en San Martín y Rioja",
-                    State = IncidenceState.InProgress,
-                    Deleted = 0,
-                    AreaId = 2
-                }
-            );
-            modelBuilder.Entity<Citizen>().HasData(
-            new Citizen
-            {
-                DNI = 46502865,
-                Name = "Micaela",
-                LastName = "Ortigoza",
-                Adress = "Calle Falsa 123",
-                Phone = "3416897542",
-                Email = "micaela@example.com"
-            },
-            new Citizen
-            {
-                DNI = 43567210,
-                Name = "Lucas",
-                LastName = "Fernandez",
-                Adress = "Av. San Martín 456",
-                Phone = "3416549871",
-                Email = "lucas@example.com"
-            }
-            );
+        modelBuilder.Entity<Incidence>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Type).HasConversion<string>().HasMaxLength(30);
+            entity.Property(item => item.State).HasConversion<string>().HasMaxLength(30);
+            entity.Property(item => item.Description).HasMaxLength(1000).IsRequired();
+            entity.Property(item => item.Address).HasMaxLength(300).IsRequired();
+            entity.Property(item => item.NormalizedAddress).HasMaxLength(300);
+            entity.Property(item => item.Province).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Municipality).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Locality).HasMaxLength(100).IsRequired();
+            entity.HasQueryFilter(item => !item.IsDeleted);
 
-
-            modelBuilder.Entity<Operator>()
-              .HasMany(c => c.Citizens)
-              .WithMany();
-
-            modelBuilder.Entity<Citizen>()
-              .HasMany(c => c.Incidences)
-              .WithMany();
-
-            modelBuilder.Entity<Operator>()
-              .HasMany(c => c.Incidences)
-              .WithMany();
-
-            modelBuilder.Entity<Incidence>()
-                .HasOne(e => e.Area)
-                .WithOne();
-        
-
-
-
-            base.OnModelCreating(modelBuilder);
-        }
+            entity.HasOne(item => item.Citizen)
+                .WithMany(item => item.Incidences)
+                .HasForeignKey(item => item.CitizenDni)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(item => item.Operator)
+                .WithMany(item => item.Incidences)
+                .HasForeignKey(item => item.OperatorNLegajo)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(item => item.Area)
+                .WithMany(item => item.Incidences)
+                .HasForeignKey(item => item.AreaId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

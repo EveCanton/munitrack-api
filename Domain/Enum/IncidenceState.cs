@@ -1,19 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+namespace Domain.Enum;
 
-namespace Domain.Enum
+public enum IncidenceState
 {
-    public enum IncidenceType
-    {
-        Sheet,
-        FoodBag,
-        Complaint,
-        Driverslicense,
-        Procedure,
-        Others
-
-    }
+    Started,
+    InProgress,
+    Done
 }

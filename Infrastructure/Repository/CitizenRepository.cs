@@ -1,50 +1,29 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Domain.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Repository
+namespace Infrastructure.Repository;
+
+public sealed class CitizenRepository(MuniDbContext context) : ICitizenRepository
 {
-    public class CitizenRepository : BaseRepository<Citizen>, ICitizenRepository
-    {
-        public CitizenRepository(MuniDbContext _context) : base(_context)
-        {
-        }
+    public async Task<IReadOnlyList<Citizen>> GetAllAsync(CancellationToken cancellationToken) =>
+        await context.Citizens.AsNoTracking()
+            .OrderBy(item => item.LastName)
+            .ThenBy(item => item.Name)
+            .ToListAsync(cancellationToken);
 
-        public void AddCitizen(Citizen citizen)
-        {
-            _muniDbContext.Citizens.Add(citizen);
-            _muniDbContext.SaveChanges();
-        }
+    public Task<Citizen?> GetByDniAsync(int dni, CancellationToken cancellationToken) =>
+        context.Citizens.FirstOrDefaultAsync(item => item.DNI == dni, cancellationToken);
 
-        public List<Citizen> GetCitizens()
-        {
-            return _muniDbContext.Citizens.ToList();
-        }
+    public Task<bool> ExistsByEmailAsync(string email, int? excludingDni, CancellationToken cancellationToken) =>
+        context.Citizens.AnyAsync(
+            item => item.Email.ToLower() == email.ToLower() &&
+                    (!excludingDni.HasValue || item.DNI != excludingDni.Value),
+            cancellationToken);
 
-        public Citizen? GetCitizenByDni(int dni)
-        {
-            return _muniDbContext.Citizens.FirstOrDefault(g => g.DNI == dni);
-        }
+    public async Task AddAsync(Citizen citizen, CancellationToken cancellationToken) =>
+        await context.Citizens.AddAsync(citizen, cancellationToken);
 
-        public Citizen UpdateCitizen(Citizen citizen)
-        {
-            _muniDbContext.Citizens.Update(citizen);
-            _muniDbContext.SaveChanges();
-            return citizen;
-        }
-
-        public void DeleteCitizen(Citizen citizen)
-        {
-            _muniDbContext.Citizens.Remove(citizen);
-            _muniDbContext.SaveChanges();
-        }
-    }
+    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
+        context.SaveChangesAsync(cancellationToken);
 }
-
-
-
-

@@ -1,46 +1,42 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Domain.Entities;
 using Domain.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Repository
+namespace Infrastructure.Repository;
+
+public sealed class IncidenceRepository(MuniDbContext context) : IIncidenceRepository
 {
-    public class IncidenceRepository : BaseRepository<Incidence>, IIncidenceRepository
-    {
-        public IncidenceRepository(MuniDbContext _context) : base(_context)
-        {
+    public async Task<IReadOnlyList<Incidence>> GetAllAsync(CancellationToken cancellationToken) =>
+        await Query().AsNoTracking().OrderByDescending(item => item.Date).ToListAsync(cancellationToken);
 
-        }
+    public async Task<IReadOnlyList<Incidence>> GetByCitizenDniAsync(
+        int dni,
+        CancellationToken cancellationToken) =>
+        await Query().AsNoTracking()
+            .Where(item => item.CitizenDni == dni)
+            .OrderByDescending(item => item.Date)
+            .ToListAsync(cancellationToken);
 
-        public void AddIncidence(Incidence Incidence)
-        {
-            _muniDbContext.Incidences.Add(Incidence);
-            _muniDbContext.SaveChanges();
-        }
+    public Task<Incidence?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
+        Query().FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
-        public List<Incidence> GetAllIncidences()
-        {
-            return _muniDbContext.Incidences.ToList();
-        }
+    public Task<Incidence?> GetByIdAndCitizenDniAsync(
+        int id,
+        int dni,
+        CancellationToken cancellationToken) =>
+        Query().AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == id && item.CitizenDni == dni, cancellationToken);
 
-        public Incidence? GetIncidenceById(int id)
-        {
-            return _muniDbContext.Incidences.FirstOrDefault(p => p.Id == id);
-        }
+    public async Task AddAsync(Incidence incidence, CancellationToken cancellationToken) =>
+        await context.Incidences.AddAsync(incidence, cancellationToken);
 
-        public Incidence UpdateIncidence(Incidence incidence)
-        {
-            _muniDbContext.Update(incidence);
-            _muniDbContext.SaveChanges();
-            return incidence;
-        }
-        public void DeleteIncidence(Incidence incidence)
-        {
-            _muniDbContext.Remove(incidence);
-            _muniDbContext.SaveChanges();
-        }
-    }
+    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
+        context.SaveChangesAsync(cancellationToken);
+
+    private IQueryable<Incidence> Query() => context.Incidences
+        .IgnoreQueryFilters()
+        .Where(item => !item.IsDeleted)
+        .Include(item => item.Citizen)
+        .Include(item => item.Operator)
+        .Include(item => item.Area);
 }

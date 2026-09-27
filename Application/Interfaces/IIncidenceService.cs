@@ -1,18 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Application.Dtos;
-using Domain.Entities;
 
-namespace Application.Interfaces
+namespace Application.Interfaces;
+
+public interface IIncidenceService
 {
-    public interface IIncidenceService
-    {
-        void CreateIncidence(CreateIncidenceDTO Dto);
-        List<Incidence> GetIncidences();
-        Incidence UpdateIncidence(int id, UpdateIncidenceDTO Dto);
-        bool DeleteIncidence(int id);
-    }
+    Task<IReadOnlyList<IncidenceDto>> GetAllAsync(CancellationToken cancellationToken);
+    Task<IncidenceDto> GetByIdAsync(int id, CancellationToken cancellationToken);
+    Task<IncidenceDto> CreateAsync(CreateIncidenceRequest request, CancellationToken cancellationToken);
+    Task<IncidenceDto> UpdateAsync(int id, UpdateIncidenceRequest request, CancellationToken cancellationToken);
+    Task DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<IncidenceDto>> GetForCitizenAsync(int citizenDni, CancellationToken cancellationToken);
+    Task<IncidenceDto> GetForCitizenByIdAsync(int citizenDni, int id, CancellationToken cancellationToken);
 }

@@ -17,71 +17,30 @@ namespace Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.19");
 
-            modelBuilder.Entity("CitizenIncidence", b =>
-                {
-                    b.Property<int>("CitizenDNI")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("IncidencesId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("CitizenDNI", "IncidencesId");
-
-                    b.HasIndex("IncidencesId");
-
-                    b.ToTable("CitizenIncidence");
-                });
-
-            modelBuilder.Entity("CitizenOperator", b =>
-                {
-                    b.Property<int>("CitizensDNI")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("OperatorNLegajo")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("CitizensDNI", "OperatorNLegajo");
-
-                    b.HasIndex("OperatorNLegajo");
-
-                    b.ToTable("CitizenOperator");
-                });
-
             modelBuilder.Entity("Domain.Entities.Area", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Deleted")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Description")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Areas");
+                    b.HasIndex("Name")
+                        .IsUnique();
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Deleted = 0,
-                            Description = "Atiende trámites generales",
-                            Name = "Oficina Martin Fierro"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Deleted = 0,
-                            Description = "Atiende temas de género",
-                            Name = "Oficina Gender"
-                        });
+                    b.ToTable("Areas");
                 });
 
             modelBuilder.Entity("Domain.Entities.Citizen", b =>
@@ -90,54 +49,48 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Adress")
+                    b.Property<string>("Address")
                         .IsRequired()
+                        .HasMaxLength(300)
                         .HasColumnType("TEXT");
-
-                    b.Property<int>("Deleted")
-                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Email")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("LastName")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Phone")
                         .IsRequired()
+                        .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
                     b.HasKey("DNI");
 
-                    b.ToTable("Citizens");
+                    b.HasIndex("Email")
+                        .IsUnique();
 
-                    b.HasData(
-                        new
-                        {
-                            DNI = 46502865,
-                            Adress = "Calle Falsa 123",
-                            Deleted = 0,
-                            Email = "micaela@example.com",
-                            LastName = "Ortigoza",
-                            Name = "Micaela",
-                            Phone = "3416897542"
-                        },
-                        new
-                        {
-                            DNI = 43567210,
-                            Adress = "Av. San Martín 456",
-                            Deleted = 0,
-                            Email = "lucas@example.com",
-                            LastName = "Fernandez",
-                            Name = "Lucas",
-                            Phone = "3416549871"
-                        });
+                    b.ToTable("Citizens");
                 });
 
             modelBuilder.Entity("Domain.Entities.Incidence", b =>
@@ -146,53 +99,78 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("AreaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CitizenDni")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Deleted")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("IncidenceType")
+                    b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("State")
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Locality")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("LocationVerified")
                         .HasColumnType("INTEGER");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Municipality")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OperatorNLegajo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Province")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AreaId")
-                        .IsUnique();
+                    b.HasIndex("AreaId");
+
+                    b.HasIndex("CitizenDni");
+
+                    b.HasIndex("OperatorNLegajo");
 
                     b.ToTable("Incidences");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            AreaId = 1,
-                            Date = new DateTime(2025, 9, 9, 21, 36, 37, 973, DateTimeKind.Utc).AddTicks(5023),
-                            Deleted = 0,
-                            Description = "Luz rota en Av. Pellegrini 2000",
-                            IncidenceType = 1,
-                            State = 0
-                        },
-                        new
-                        {
-                            Id = 2,
-                            AreaId = 2,
-                            Date = new DateTime(2025, 9, 7, 21, 36, 37, 973, DateTimeKind.Utc).AddTicks(5026),
-                            Deleted = 0,
-                            Description = "Bache en San Martín y Rioja",
-                            IncidenceType = 2,
-                            State = 1
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Operator", b =>
@@ -204,132 +182,90 @@ namespace Infrastructure.Migrations
                     b.Property<int>("DNI")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Deleted")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Email")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("LastName")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Password")
+                    b.Property<string>("PasswordHash")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Phone")
                         .IsRequired()
+                        .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Position")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
 
                     b.HasKey("NLegajo");
 
+                    b.HasIndex("DNI")
+                        .IsUnique();
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.ToTable("Operators");
-
-                    b.HasData(
-                        new
-                        {
-                            NLegajo = 459850,
-                            DNI = 46502865,
-                            Deleted = 0,
-                            Email = "micaela@example.com",
-                            LastName = "Ortigoza",
-                            Name = "Micaela",
-                            Password = "123abc",
-                            Phone = "3416897542",
-                            Position = 3
-                        },
-                        new
-                        {
-                            NLegajo = 459851,
-                            DNI = 43567210,
-                            Deleted = 0,
-                            Email = "lucas@example.com",
-                            LastName = "Fernandez",
-                            Name = "Lucas",
-                            Password = "abc12345",
-                            Phone = "3416549871",
-                            Position = 2
-                        });
-                });
-
-            modelBuilder.Entity("IncidenceOperator", b =>
-                {
-                    b.Property<int>("IncidencesId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("OperatorNLegajo")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("IncidencesId", "OperatorNLegajo");
-
-                    b.HasIndex("OperatorNLegajo");
-
-                    b.ToTable("IncidenceOperator");
-                });
-
-            modelBuilder.Entity("CitizenIncidence", b =>
-                {
-                    b.HasOne("Domain.Entities.Citizen", null)
-                        .WithMany()
-                        .HasForeignKey("CitizenDNI")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.Incidence", null)
-                        .WithMany()
-                        .HasForeignKey("IncidencesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("CitizenOperator", b =>
-                {
-                    b.HasOne("Domain.Entities.Citizen", null)
-                        .WithMany()
-                        .HasForeignKey("CitizensDNI")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.Operator", null)
-                        .WithMany()
-                        .HasForeignKey("OperatorNLegajo")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Entities.Incidence", b =>
                 {
                     b.HasOne("Domain.Entities.Area", "Area")
-                        .WithOne()
-                        .HasForeignKey("Domain.Entities.Incidence", "AreaId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .WithMany("Incidences")
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Citizen", "Citizen")
+                        .WithMany("Incidences")
+                        .HasForeignKey("CitizenDni")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Operator", "Operator")
+                        .WithMany("Incidences")
+                        .HasForeignKey("OperatorNLegajo")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Area");
+
+                    b.Navigation("Citizen");
+
+                    b.Navigation("Operator");
                 });
 
-            modelBuilder.Entity("IncidenceOperator", b =>
+            modelBuilder.Entity("Domain.Entities.Area", b =>
                 {
-                    b.HasOne("Domain.Entities.Incidence", null)
-                        .WithMany()
-                        .HasForeignKey("IncidencesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Incidences");
+                });
 
-                    b.HasOne("Domain.Entities.Operator", null)
-                        .WithMany()
-                        .HasForeignKey("OperatorNLegajo")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+            modelBuilder.Entity("Domain.Entities.Citizen", b =>
+                {
+                    b.Navigation("Incidences");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Operator", b =>
+                {
+                    b.Navigation("Incidences");
                 });
 #pragma warning restore 612, 618
         }
