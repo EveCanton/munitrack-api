@@ -1,32 +1,40 @@
 # MuniTrack API
 
-Backend .NET 8 para la gestión municipal de ciudadanos, operadores, áreas e incidencias.
+API .NET 8 para gestionar ciudadanos, operadores, áreas e incidencias.
 
-## Proyectos
+## Estructura
 
-- `Domain`: entidades, enums y contratos de persistencia.
-- `Application`: DTO, reglas de negocio y casos de uso.
-- `Infrastructure`: Entity Framework, SQLite, JWT, BCrypt y Georef.
-- `MuniTrack-API`: controladores, autorización, CORS, errores y health checks.
-- `Application.Tests`, `Infrastructure.Tests` y `Web.Tests`: pruebas unitarias, de infraestructura e integración.
+- `Domain`: entidades y contratos de repositorios.
+- `Application`: DTO y servicios.
+- `Infrastructure`: Entity Framework, SQLite, autenticación y cliente Georef.
+- `MuniTrack-API`: controladores y configuración de la API.
 
-## Preparación local
+## Configuración local
 
-Los secretos y los datos iniciales del SysAdmin no se guardan en Git. Seguí la guía
-[`docs/CONFIGURACION_LOCAL.md`](docs/CONFIGURACION_LOCAL.md) antes de iniciar la API.
+En Visual Studio, iniciá el proyecto `00-MuniTrackAPI` con Play. Los perfiles locales usan `Development` y toman la configuración JWT de `appsettings.json` por defecto. La API aplica las migraciones y carga la cuenta de prueba definida en `MuniDbContext.cs` cuando la base no tiene un SysAdmin y no se configuró otro legajo inicial. Si ya existe un SysAdmin, se usa esa cuenta.
+
+- Legajo de prueba: `900001`.
+- Contraseña de prueba: `MuniTrack-Local!`.
+
+Fuera de `Development`, configurá una clave JWT distinta de la local, de al menos 32 caracteres, y los datos del SysAdmin inicial con la configuración del entorno. Estas son las claves:
+
+```text
+Authentication:SecretForKey
+SysAdmin:NLegajo
+SysAdmin:Dni
+SysAdmin:Name
+SysAdmin:LastName
+SysAdmin:Email
+SysAdmin:Phone
+SysAdmin:Password
+```
+
+Para iniciar desde la terminal:
 
 ```powershell
 dotnet restore MuniTrack-API.sln
-dotnet build MuniTrack-API.sln --configuration Release
-dotnet test MuniTrack-API.sln --configuration Release
+dotnet build MuniTrack-API.sln
 dotnet run --project MuniTrack-API/00-MuniTrackAPI.csproj
 ```
 
-Swagger queda disponible en `http://localhost:5216/swagger` y el health check en
-`http://localhost:5216/health`.
-
-## Documentación
-
-- [`docs/CONFIGURACION_LOCAL.md`](docs/CONFIGURACION_LOCAL.md): secretos y primer inicio.
-- [`docs/GUIA_AZURE_DEVOPS.md`](docs/GUIA_AZURE_DEVOPS.md): creación manual y despliegue.
-- [`docs/GUIA_COLOQUIO_BACKEND.md`](docs/GUIA_COLOQUIO_BACKEND.md): explicación técnica y temas para rendir.
+Swagger: `http://localhost:5216/swagger`. El frontend local debe usar `VITE_API_URL=http://localhost:5216`.

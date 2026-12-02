@@ -9,67 +9,47 @@ namespace Application.Services;
 public sealed class AuthService(
     IOperatorRepository operatorRepository,
     ICitizenRepository citizenRepository,
-    IPasswordHasher passwordHasher,
-    ITokenService tokenService) : IAuthService
+    IPasswordHasher passwordHasher) : IAuthService
 {
-    public async Task<AuthResponse> LoginOperatorAsync(
-        OperatorLoginRequest request,
-        CancellationToken cancellationToken)
+    public async Task<AuthenticatedAccount?> ValidateOperatorAsync(
+        OperatorLoginRequest request)
     {
-        var operatorEntity = await operatorRepository.GetByLegajoAsync(request.NLegajo, cancellationToken);
+        var operatorEntity = await operatorRepository.GetByLegajoAsync(request.NLegajo);
         if (operatorEntity is null || !passwordHasher.Verify(request.Password, operatorEntity.PasswordHash))
         {
-            throw new UnauthorizedException("El legajo o la contraseña son incorrectos.");
+            return null;
         }
 
-        var token = tokenService.Create(
+        return new AuthenticatedAccount(
             operatorEntity.NLegajo.ToString(),
             operatorEntity.Name,
             operatorEntity.LastName,
-            operatorEntity.Role.ToString());
-
-        return new AuthResponse(
-            token.AccessToken,
-            token.ExpiresAt,
-            false,
-            new AuthUserDto(
-                operatorEntity.NLegajo.ToString(),
-                $"{operatorEntity.Name} {operatorEntity.LastName}",
-                operatorEntity.Role));
+            operatorEntity.Role,
+            false);
     }
 
-    public async Task<AuthResponse> LoginCitizenAsync(
-        CitizenLoginRequest request,
-        CancellationToken cancellationToken)
+    public async Task<AuthenticatedAccount?> ValidateCitizenAsync(
+        CitizenLoginRequest request)
     {
-        var citizen = await citizenRepository.GetByDniAsync(request.Dni, cancellationToken);
+        var citizen = await citizenRepository.GetByDniAsync(request.Dni);
         if (citizen is null || !passwordHasher.Verify(request.Password, citizen.PasswordHash))
         {
-            throw new UnauthorizedException("El DNI o la contraseña son incorrectos.");
+            return null;
         }
 
-        var token = tokenService.Create(
+        return new AuthenticatedAccount(
             citizen.DNI.ToString(),
             citizen.Name,
             citizen.LastName,
-            Role.Citizen.ToString());
-
-        return new AuthResponse(
-            token.AccessToken,
-            token.ExpiresAt,
-            citizen.MustChangePassword,
-            new AuthUserDto(
-                citizen.DNI.ToString(),
-                $"{citizen.Name} {citizen.LastName}",
-                Role.Citizen));
+            Role.Citizen,
+            citizen.MustChangePassword);
     }
 
     public async Task ChangeCitizenPasswordAsync(
         int citizenDni,
-        ChangePasswordRequest request,
-        CancellationToken cancellationToken)
+        ChangePasswordRequest request)
     {
-        var citizen = await citizenRepository.GetByDniAsync(citizenDni, cancellationToken)
+        var citizen = await citizenRepository.GetByDniAsync(citizenDni)
             ?? throw new NotFoundException("No se encontró el ciudadano autenticado.");
 
         if (!passwordHasher.Verify(request.CurrentPassword, citizen.PasswordHash))
@@ -84,6 +64,6 @@ public sealed class AuthService(
 
         citizen.PasswordHash = passwordHasher.Hash(request.NewPassword);
         citizen.MustChangePassword = false;
-        await citizenRepository.SaveChangesAsync(cancellationToken);
+        await citizenRepository.SaveChangesAsync();
     }
 }

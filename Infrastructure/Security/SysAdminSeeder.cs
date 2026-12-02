@@ -24,7 +24,7 @@ public sealed class SysAdminSeeder(
     IPasswordHasher passwordHasher,
     IOptions<SysAdminSettings> settings)
 {
-    public async Task SeedAsync(CancellationToken cancellationToken)
+    public async Task SeedAsync(bool useDevelopmentDefaults)
     {
         var options = settings.Value;
         if (!options.Enabled)
@@ -33,8 +33,15 @@ public sealed class SysAdminSeeder(
         }
 
         if (await context.Operators.IgnoreQueryFilters()
-                .AnyAsync(item => item.Role == Role.SysAdmin, cancellationToken))
+                .AnyAsync(item => item.Role == Role.SysAdmin))
         {
+            return;
+        }
+
+        if (useDevelopmentDefaults && options.NLegajo == 0)
+        {
+            context.AddDevelopmentSysAdmin(passwordHasher);
+            await context.SaveChangesAsync();
             return;
         }
 
@@ -60,6 +67,6 @@ public sealed class SysAdminSeeder(
             PasswordHash = passwordHasher.Hash(options.Password),
             Role = Role.SysAdmin
         });
-        await context.SaveChangesAsync(cancellationToken);
+        await context.SaveChangesAsync();
     }
 }

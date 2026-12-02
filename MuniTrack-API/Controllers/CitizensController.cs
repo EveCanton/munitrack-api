@@ -15,21 +15,20 @@ public sealed class CitizensController(
 {
     [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<CitizenDto>>> GetAll(CancellationToken cancellationToken) =>
-        Ok(await citizenService.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<CitizenDto>>> GetAll() =>
+        Ok(await citizenService.GetAllAsync());
 
     [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]
     [HttpGet("{dni:int}")]
-    public async Task<ActionResult<CitizenDto>> GetByDni(int dni, CancellationToken cancellationToken) =>
-        Ok(await citizenService.GetByDniAsync(dni, cancellationToken));
+    public async Task<ActionResult<CitizenDto>> GetByDni(int dni) =>
+        Ok(await citizenService.GetByDniAsync(dni));
 
     [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]
     [HttpPost]
     public async Task<ActionResult<CreateCitizenResponse>> Create(
-        CitizenRequest request,
-        CancellationToken cancellationToken)
+        CitizenRequest request)
     {
-        var result = await citizenService.CreateAsync(request, cancellationToken);
+        var result = await citizenService.CreateAsync(request);
         return CreatedAtAction(nameof(GetByDni), new { dni = result.Citizen.Dni }, result);
     }
 
@@ -37,42 +36,38 @@ public sealed class CitizensController(
     [HttpPut("{dni:int}")]
     public async Task<ActionResult<CitizenDto>> Update(
         int dni,
-        UpdateCitizenRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await citizenService.UpdateAsync(dni, request, cancellationToken));
+        UpdateCitizenRequest request) =>
+        Ok(await citizenService.UpdateAsync(dni, request));
 
     [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]
     [HttpDelete("{dni:int}")]
-    public async Task<IActionResult> Delete(int dni, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int dni)
     {
-        await citizenService.DeleteAsync(dni, cancellationToken);
+        await citizenService.DeleteAsync(dni);
         return NoContent();
     }
 
     [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]
     [HttpPost("{dni:int}/reset-password")]
     public async Task<ActionResult<ResetPasswordResponse>> ResetPassword(
-        int dni,
-        CancellationToken cancellationToken) =>
-        Ok(await citizenService.ResetPasswordAsync(dni, cancellationToken));
+        int dni) =>
+        Ok(await citizenService.ResetPasswordAsync(dni));
 
     [Authorize(Policy = AuthorizationPolicies.CitizenAccess)]
     [HttpGet("me")]
-    public async Task<ActionResult<CitizenDto>> GetMe(CancellationToken cancellationToken) =>
-        Ok(await citizenService.GetByDniAsync(GetSubject(), cancellationToken));
+    public async Task<ActionResult<CitizenDto>> GetMe() =>
+        Ok(await citizenService.GetByDniAsync(GetSubject()));
 
     [Authorize(Policy = AuthorizationPolicies.CitizenAccess)]
     [HttpGet("me/incidents")]
-    public async Task<ActionResult<IReadOnlyList<IncidenceDto>>> GetMyIncidents(
-        CancellationToken cancellationToken) =>
-        Ok(await incidenceService.GetForCitizenAsync(GetSubject(), cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<IncidenceDto>>> GetMyIncidents() =>
+        Ok(await incidenceService.GetForCitizenAsync(GetSubject()));
 
     [Authorize(Policy = AuthorizationPolicies.CitizenAccess)]
     [HttpGet("me/incidents/{id:int}")]
     public async Task<ActionResult<IncidenceDto>> GetMyIncident(
-        int id,
-        CancellationToken cancellationToken) =>
-        Ok(await incidenceService.GetForCitizenByIdAsync(GetSubject(), id, cancellationToken));
+        int id) =>
+        Ok(await incidenceService.GetForCitizenByIdAsync(GetSubject(), id));
 
     private int GetSubject()
     {

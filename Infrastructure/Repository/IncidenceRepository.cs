@@ -4,36 +4,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repository;
 
-public sealed class IncidenceRepository(MuniDbContext context) : IIncidenceRepository
+public sealed class IncidenceRepository(MuniDbContext context) : GenericRepository<Incidence>(context), IIncidenceRepository
 {
-    public async Task<IReadOnlyList<Incidence>> GetAllAsync(CancellationToken cancellationToken) =>
-        await Query().AsNoTracking().OrderByDescending(item => item.Date).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Incidence>> GetAllAsync() =>
+        await Query().AsNoTracking().OrderByDescending(item => item.Date).ToListAsync();
 
     public async Task<IReadOnlyList<Incidence>> GetByCitizenDniAsync(
-        int dni,
-        CancellationToken cancellationToken) =>
+        int dni) =>
         await Query().AsNoTracking()
             .Where(item => item.CitizenDni == dni)
             .OrderByDescending(item => item.Date)
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
-    public Task<Incidence?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
-        Query().FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+    public Task<Incidence?> GetByIdAsync(int id) =>
+        Query().FirstOrDefaultAsync(item => item.Id == id);
 
     public Task<Incidence?> GetByIdAndCitizenDniAsync(
         int id,
-        int dni,
-        CancellationToken cancellationToken) =>
+        int dni) =>
         Query().AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == id && item.CitizenDni == dni, cancellationToken);
+            .FirstOrDefaultAsync(item => item.Id == id && item.CitizenDni == dni);
 
-    public async Task AddAsync(Incidence incidence, CancellationToken cancellationToken) =>
-        await context.Incidences.AddAsync(incidence, cancellationToken);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        context.SaveChangesAsync(cancellationToken);
-
-    private IQueryable<Incidence> Query() => context.Incidences
+    private IQueryable<Incidence> Query() => Context.Incidences
         .IgnoreQueryFilters()
         .Where(item => !item.IsDeleted)
         .Include(item => item.Citizen)

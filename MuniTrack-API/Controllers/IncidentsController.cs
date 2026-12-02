@@ -11,33 +11,31 @@ namespace MuniTrack_API.Controllers;
 public sealed class IncidentsController(IIncidenceService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<IncidenceDto>>> GetAll(CancellationToken cancellationToken) =>
-        Ok(await service.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<IncidenceDto>>> GetAll() =>
+        Ok(await service.GetAllAsync());
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<IncidenceDto>> GetById(int id, CancellationToken cancellationToken) =>
-        Ok(await service.GetByIdAsync(id, cancellationToken));
+    public async Task<ActionResult<IncidenceDto>> GetById(int id) =>
+        Ok(await service.GetByIdAsync(id));
 
     [HttpPost]
     public async Task<ActionResult<IncidenceDto>> Create(
-        CreateIncidenceRequest request,
-        CancellationToken cancellationToken)
+        CreateIncidenceRequest request)
     {
-        var result = await service.CreateAsync(request, cancellationToken);
+        var result = await service.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<IncidenceDto>> Update(
         int id,
-        UpdateIncidenceRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await service.UpdateAsync(id, request, cancellationToken));
+        UpdateIncidenceRequest request) =>
+        Ok(await service.UpdateAsync(id, request));
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int id)
     {
-        await service.DeleteAsync(id, cancellationToken);
+        await service.DeleteAsync(id);
         return NoContent();
     }
 }

@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Text.Json.Serialization;
+using Application.Common;
 using Application.Interfaces;
 using Application.Services;
 using Domain.Enum;
@@ -9,20 +10,19 @@ using Infrastructure;
 using Infrastructure.ExternalServices;
 using Infrastructure.Repository;
 using Infrastructure.Security;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MuniTrack_API;
-using MuniTrack_API.Health;
-using MuniTrack_API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -50,23 +50,46 @@ builder.Services.AddDbContext<MuniDbContext>((services, options) =>
     options.UseSqlite(connectionString);
 });
 
-builder.Services.AddOptions<JwtSettings>()
-    .Bind(builder.Configuration.GetSection(JwtSettings.SectionName))
-    .Validate(settings => !string.IsNullOrWhiteSpace(settings.Issuer), "Authentication:Issuer es obligatorio.")
-    .Validate(settings => !string.IsNullOrWhiteSpace(settings.Audience), "Authentication:Audience es obligatorio.")
-    .Validate(settings => settings.SecretForKey.Length >= 32,
-        "Authentication:SecretForKey debe tener al menos 32 caracteres.")
-    .Validate(settings => settings.ExpirationMinutes > 0, "La duración del token debe ser positiva.")
-    .ValidateOnStart();
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
+    ?? new JwtSettings();
+
+if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience))
+{
+    throw new InvalidOperationException("Authentication:Issuer y Authentication:Audience son obligatorios.");
+}
+
+if (jwtSettings.SecretForKey.Length < 32)
+{
+    throw new InvalidOperationException("Authentication:SecretForKey debe tener al menos 32 caracteres.");
+}
+
+if (!builder.Environment.IsDevelopment())
+{
+    var secretPath = $"{JwtSettings.SectionName}:{nameof(JwtSettings.SecretForKey)}";
+    var usesLocalSecret = ((IConfigurationRoot)builder.Configuration).Providers
+        .OfType<JsonConfigurationProvider>()
+        .Any(provider => provider.Source.Path == "appsettings.json" &&
+            provider.TryGet(secretPath, out var localSecret) && localSecret == jwtSettings.SecretForKey);
+
+    if (usesLocalSecret)
+    {
+        throw new InvalidOperationException(
+            "Fuera de Development, Authentication:SecretForKey debe configurarse con una clave distinta a la local.");
+    }
+}
+
+if (jwtSettings.ExpirationMinutes <= 0)
+{
+    throw new InvalidOperationException("La duración del token debe ser positiva.");
+}
+
+builder.Services.AddSingleton(jwtSettings);
 builder.Services.Configure<SysAdminSettings>(
     builder.Configuration.GetSection(SysAdminSettings.SectionName));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<Microsoft.Extensions.Options.IOptions<JwtSettings>>((options, jwtOptions) =>
+    .AddJwtBearer(options =>
     {
-        var jwtSettings = jwtOptions.Value;
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -112,25 +135,38 @@ builder.Services.AddScoped<IIncidenceRepository, IncidenceRepository>();
 builder.Services.AddScoped<IAreaRepository, AreaRepository>();
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
-builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<SysAdminSeeder>();
 
 builder.Services.AddHttpClient<IGeographyService, GeorefClient>(client =>
     {
         client.BaseAddress = new Uri(builder.Configuration["Georef:BaseUrl"]
             ?? "https://apis.datos.gob.ar/georef/api/v2.0/");
+        client.Timeout = TimeSpan.FromSeconds(20);
         client.DefaultRequestHeaders.UserAgent.ParseAdd("MuniTrack/1.0");
     })
     .AddPolicyHandler(GeorefResiliencePolicies.CreateCircuitBreakerPolicy())
-    .AddPolicyHandler(GeorefResiliencePolicies.CreateRetryPolicy())
-    .AddPolicyHandler(GeorefResiliencePolicies.CreateTimeoutPolicy());
-
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("sqlite");
-builder.Services.AddApplicationInsightsTelemetry();
+    .AddPolicyHandler(GeorefResiliencePolicies.CreateRetryPolicy());
 
 var app = builder.Build();
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+    var (status, title) = exception switch
+    {
+        ValidationException => (StatusCodes.Status400BadRequest, exception.Message),
+        UnauthorizedException or UnauthorizedAccessException =>
+            (StatusCodes.Status401Unauthorized, exception.Message),
+        ForbiddenException => (StatusCodes.Status403Forbidden, exception.Message),
+        NotFoundException => (StatusCodes.Status404NotFound, exception.Message),
+        ConflictException => (StatusCodes.Status409Conflict, exception.Message),
+        DbUpdateException => (StatusCodes.Status409Conflict, "Los datos entran en conflicto con un registro existente."),
+        ExternalServiceException => (StatusCodes.Status503ServiceUnavailable, exception.Message),
+        _ => (StatusCodes.Status500InternalServerError, "Ocurrió un error inesperado.")
+    };
+
+    await Results.Problem(title: title, statusCode: status).ExecuteAsync(context);
+}));
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -145,7 +181,6 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
 
 await app.InitializeDatabaseAsync();
 await app.RunAsync();

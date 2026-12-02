@@ -2,12 +2,10 @@ using Domain.Entities;
 
 namespace Domain.Interfaces;
 
-public interface IOperatorRepository
+public interface IOperatorRepository : IRepository<Operator>
 {
-    Task<IReadOnlyList<Operator>> GetAllAsync(CancellationToken cancellationToken);
-    Task<Operator?> GetByLegajoAsync(int legajo, CancellationToken cancellationToken);
-    Task<bool> ExistsByDniAsync(int dni, int? excludingLegajo, CancellationToken cancellationToken);
-    Task<bool> ExistsByEmailAsync(string email, int? excludingLegajo, CancellationToken cancellationToken);
-    Task AddAsync(Operator operatorEntity, CancellationToken cancellationToken);
-    Task SaveChangesAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Operator>> GetAllAsync();
+    Task<Operator?> GetByLegajoAsync(int legajo);
+    Task<bool> ExistsByDniAsync(int dni, int? excludingLegajo);
+    Task<bool> ExistsByEmailAsync(string email, int? excludingLegajo);
 }

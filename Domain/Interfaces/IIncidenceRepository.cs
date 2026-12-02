@@ -2,12 +2,10 @@ using Domain.Entities;
 
 namespace Domain.Interfaces;
 
-public interface IIncidenceRepository
+public interface IIncidenceRepository : IRepository<Incidence>
 {
-    Task<IReadOnlyList<Incidence>> GetAllAsync(CancellationToken cancellationToken);
-    Task<IReadOnlyList<Incidence>> GetByCitizenDniAsync(int dni, CancellationToken cancellationToken);
-    Task<Incidence?> GetByIdAsync(int id, CancellationToken cancellationToken);
-    Task<Incidence?> GetByIdAndCitizenDniAsync(int id, int dni, CancellationToken cancellationToken);
-    Task AddAsync(Incidence incidence, CancellationToken cancellationToken);
-    Task SaveChangesAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Incidence>> GetAllAsync();
+    Task<IReadOnlyList<Incidence>> GetByCitizenDniAsync(int dni);
+    Task<Incidence?> GetByIdAsync(int id);
+    Task<Incidence?> GetByIdAndCitizenDniAsync(int id, int dni);
 }

@@ -4,9 +4,9 @@ namespace Application.Interfaces;
 
 public interface IAreaService
 {
-    Task<IReadOnlyList<AreaDto>> GetAllAsync(CancellationToken cancellationToken);
-    Task<AreaDto> GetByIdAsync(int id, CancellationToken cancellationToken);
-    Task<AreaDto> CreateAsync(AreaRequest request, CancellationToken cancellationToken);
-    Task<AreaDto> UpdateAsync(int id, AreaRequest request, CancellationToken cancellationToken);
-    Task DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<AreaDto>> GetAllAsync();
+    Task<AreaDto> GetByIdAsync(int id);
+    Task<AreaDto> CreateAsync(AreaRequest request);
+    Task<AreaDto> UpdateAsync(int id, AreaRequest request);
+    Task DeleteAsync(int id);
 }

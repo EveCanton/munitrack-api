@@ -12,8 +12,7 @@ public sealed class GeographyController(IGeographyService service) : ControllerB
 {
     [HttpGet("normalize-address")]
     public async Task<ActionResult<NormalizedAddressDto>> NormalizeAddress(
-        [FromQuery] string address,
-        CancellationToken cancellationToken)
+        [FromQuery] string address)
     {
         if (string.IsNullOrWhiteSpace(address))
         {
@@ -23,6 +22,6 @@ public sealed class GeographyController(IGeographyService service) : ControllerB
             }));
         }
 
-        return Ok(await service.NormalizeAddressAsync(address, cancellationToken));
+        return Ok(await service.NormalizeAddressAsync(address));
     }
 }

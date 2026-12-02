@@ -11,26 +11,25 @@ public sealed class OperatorService(
     IOperatorRepository repository,
     IPasswordHasher passwordHasher) : IOperatorService
 {
-    public async Task<IReadOnlyList<OperatorDto>> GetAllAsync(CancellationToken cancellationToken) =>
-        (await repository.GetAllAsync(cancellationToken))
+    public async Task<IReadOnlyList<OperatorDto>> GetAllAsync() =>
+        (await repository.GetAllAsync())
             .Where(item => item.Role != Role.SysAdmin)
-            .Select(item => item.ToDto())
+            .Select(item => ToDto(item))
             .ToList();
 
-    public async Task<OperatorDto> GetByLegajoAsync(int legajo, CancellationToken cancellationToken) =>
-        (await FindManageableAsync(legajo, cancellationToken)).ToDto();
+    public async Task<OperatorDto> GetByLegajoAsync(int legajo) =>
+        ToDto(await FindManageableAsync(legajo));
 
     public async Task<OperatorDto> CreateAsync(
-        CreateOperatorRequest request,
-        CancellationToken cancellationToken)
+        CreateOperatorRequest request)
     {
         ValidateManageableRole(request.Role);
-        if (await repository.GetByLegajoAsync(request.NLegajo, cancellationToken) is not null)
+        if (await repository.GetByLegajoAsync(request.NLegajo) is not null)
         {
             throw new ConflictException($"Ya existe un operador con legajo {request.NLegajo}.");
         }
 
-        await ValidateUniqueDataAsync(request.Dni, request.Email, null, cancellationToken);
+        await ValidateUniqueDataAsync(request.Dni, request.Email, null);
         var operatorEntity = new Operator
         {
             NLegajo = request.NLegajo,
@@ -43,19 +42,18 @@ public sealed class OperatorService(
             Role = request.Role
         };
 
-        await repository.AddAsync(operatorEntity, cancellationToken);
-        await repository.SaveChangesAsync(cancellationToken);
-        return operatorEntity.ToDto();
+        await repository.AddAsync(operatorEntity);
+        await repository.SaveChangesAsync();
+        return ToDto(operatorEntity);
     }
 
     public async Task<OperatorDto> UpdateAsync(
         int legajo,
-        UpdateOperatorRequest request,
-        CancellationToken cancellationToken)
+        UpdateOperatorRequest request)
     {
-        var operatorEntity = await FindManageableAsync(legajo, cancellationToken);
+        var operatorEntity = await FindManageableAsync(legajo);
         ValidateManageableRole(request.Role);
-        await ValidateUniqueDataAsync(request.Dni, request.Email, legajo, cancellationToken);
+        await ValidateUniqueDataAsync(request.Dni, request.Email, legajo);
 
         operatorEntity.DNI = request.Dni;
         operatorEntity.Name = request.Name.Trim();
@@ -68,20 +66,20 @@ public sealed class OperatorService(
             operatorEntity.PasswordHash = passwordHasher.Hash(request.Password);
         }
 
-        await repository.SaveChangesAsync(cancellationToken);
-        return operatorEntity.ToDto();
+        await repository.SaveChangesAsync();
+        return ToDto(operatorEntity);
     }
 
-    public async Task DeleteAsync(int legajo, CancellationToken cancellationToken)
+    public async Task DeleteAsync(int legajo)
     {
-        var operatorEntity = await FindManageableAsync(legajo, cancellationToken);
+        var operatorEntity = await FindManageableAsync(legajo);
         operatorEntity.IsDeleted = true;
-        await repository.SaveChangesAsync(cancellationToken);
+        await repository.SaveChangesAsync();
     }
 
-    private async Task<Operator> FindManageableAsync(int legajo, CancellationToken cancellationToken)
+    private async Task<Operator> FindManageableAsync(int legajo)
     {
-        var operatorEntity = await repository.GetByLegajoAsync(legajo, cancellationToken)
+        var operatorEntity = await repository.GetByLegajoAsync(legajo)
             ?? throw new NotFoundException($"No se encontró el operador con legajo {legajo}.");
         if (operatorEntity.Role == Role.SysAdmin)
         {
@@ -94,15 +92,14 @@ public sealed class OperatorService(
     private async Task ValidateUniqueDataAsync(
         int dni,
         string email,
-        int? excludingLegajo,
-        CancellationToken cancellationToken)
+        int? excludingLegajo)
     {
-        if (await repository.ExistsByDniAsync(dni, excludingLegajo, cancellationToken))
+        if (await repository.ExistsByDniAsync(dni, excludingLegajo))
         {
             throw new ConflictException($"Ya existe un operador con DNI {dni}.");
         }
 
-        if (await repository.ExistsByEmailAsync(email.Trim(), excludingLegajo, cancellationToken))
+        if (await repository.ExistsByEmailAsync(email.Trim(), excludingLegajo))
         {
             throw new ConflictException("Ya existe un operador con ese email.");
         }
@@ -115,4 +112,9 @@ public sealed class OperatorService(
             throw new ValidationException("Solo pueden administrarse operadores Elite o Basic.");
         }
     }
+
+    private static OperatorDto ToDto(Operator operatorEntity) =>
+        new(operatorEntity.NLegajo, operatorEntity.DNI, operatorEntity.Name,
+            operatorEntity.LastName, operatorEntity.Phone, operatorEntity.Email,
+            operatorEntity.Role, !operatorEntity.IsDeleted);
 }

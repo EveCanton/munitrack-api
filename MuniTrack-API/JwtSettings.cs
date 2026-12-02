@@ -1,4 +1,4 @@
-namespace Infrastructure.Security;
+namespace MuniTrack_API;
 
 public sealed class JwtSettings
 {

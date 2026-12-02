@@ -1,4 +1,6 @@
+using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enum;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure;
@@ -9,6 +11,21 @@ public sealed class MuniDbContext(DbContextOptions<MuniDbContext> options) : DbC
     public DbSet<Citizen> Citizens => Set<Citizen>();
     public DbSet<Incidence> Incidences => Set<Incidence>();
     public DbSet<Area> Areas => Set<Area>();
+
+    internal void AddDevelopmentSysAdmin(IPasswordHasher passwordHasher)
+    {
+        Operators.Add(new Operator
+        {
+            NLegajo = 900001,
+            DNI = 99000001,
+            Name = "Admin",
+            LastName = "Local",
+            Email = "admin@munitrack.example",
+            Phone = "3400000000",
+            PasswordHash = passwordHasher.Hash("MuniTrack-Local!"),
+            Role = Role.SysAdmin
+        });
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -11,22 +11,20 @@ namespace MuniTrack_API.Controllers;
 public sealed class OperatorsController(IOperatorService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<OperatorDto>>> GetAll(CancellationToken cancellationToken) =>
-        Ok(await service.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<OperatorDto>>> GetAll() =>
+        Ok(await service.GetAllAsync());
 
     [HttpGet("{legajo:int}")]
     public async Task<ActionResult<OperatorDto>> GetByLegajo(
-        int legajo,
-        CancellationToken cancellationToken) =>
-        Ok(await service.GetByLegajoAsync(legajo, cancellationToken));
+        int legajo) =>
+        Ok(await service.GetByLegajoAsync(legajo));
 
     [Authorize(Policy = AuthorizationPolicies.OperatorManagement)]
     [HttpPost]
     public async Task<ActionResult<OperatorDto>> Create(
-        CreateOperatorRequest request,
-        CancellationToken cancellationToken)
+        CreateOperatorRequest request)
     {
-        var result = await service.CreateAsync(request, cancellationToken);
+        var result = await service.CreateAsync(request);
         return CreatedAtAction(nameof(GetByLegajo), new { legajo = result.NLegajo }, result);
     }
 
@@ -34,15 +32,14 @@ public sealed class OperatorsController(IOperatorService service) : ControllerBa
     [HttpPut("{legajo:int}")]
     public async Task<ActionResult<OperatorDto>> Update(
         int legajo,
-        UpdateOperatorRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await service.UpdateAsync(legajo, request, cancellationToken));
+        UpdateOperatorRequest request) =>
+        Ok(await service.UpdateAsync(legajo, request));
 
     [Authorize(Policy = AuthorizationPolicies.OperatorManagement)]
     [HttpDelete("{legajo:int}")]
-    public async Task<IActionResult> Delete(int legajo, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(int legajo)
     {
-        await service.DeleteAsync(legajo, cancellationToken);
+        await service.DeleteAsync(legajo);
         return NoContent();
     }
 }

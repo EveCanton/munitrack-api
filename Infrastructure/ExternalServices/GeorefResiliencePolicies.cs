@@ -18,9 +18,6 @@ public static class GeorefResiliencePolicies
     public static IAsyncPolicy<HttpResponseMessage> CreateRetryPolicy() =>
         TransientErrors().WaitAndRetryAsync(RetryDelays);
 
-    public static IAsyncPolicy<HttpResponseMessage> CreateTimeoutPolicy() =>
-        Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(5));
-
     private static PolicyBuilder<HttpResponseMessage> TransientErrors() =>
         HttpPolicyExtensions.HandleTransientHttpError()
             .OrResult(response => (int)response.StatusCode == 429);

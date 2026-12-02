@@ -32,4 +32,4 @@ public sealed class ChangePasswordRequest
 
 public sealed record AuthUserDto(string Id, string DisplayName, Role Role);
 public sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, bool MustChangePassword, AuthUserDto User);
-public sealed record TokenResult(string AccessToken, DateTime ExpiresAt);
+public sealed record AuthenticatedAccount(string Id, string Name, string LastName, Role Role, bool MustChangePassword);

@@ -2,11 +2,9 @@ using Domain.Entities;
 
 namespace Domain.Interfaces;
 
-public interface IAreaRepository
+public interface IAreaRepository : IRepository<Area>
 {
-    Task<IReadOnlyList<Area>> GetAllAsync(CancellationToken cancellationToken);
-    Task<Area?> GetByIdAsync(int id, CancellationToken cancellationToken);
-    Task<bool> ExistsByNameAsync(string name, int? excludingId, CancellationToken cancellationToken);
-    Task AddAsync(Area area, CancellationToken cancellationToken);
-    Task SaveChangesAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Area>> GetAllAsync();
+    Task<Area?> GetByIdAsync(int id);
+    Task<bool> ExistsByNameAsync(string name, int? excludingId);
 }
