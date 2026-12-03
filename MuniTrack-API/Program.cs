@@ -42,13 +42,26 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-builder.Services.AddDbContext<MuniDbContext>((services, options) =>
+if (builder.Configuration["DatabaseProvider"] == "SqlServer")
 {
-    var connectionString = services.GetRequiredService<IConfiguration>()
-        .GetConnectionString("MuniAPIDBConnectionString")
-        ?? throw new InvalidOperationException("Falta configurar la conexión de SQLite.");
-    options.UseSqlite(connectionString);
-});
+    builder.Services.AddDbContext<MuniDbContext, SqlServerMuniDbContext>((services, options) =>
+    {
+        var connectionString = services.GetRequiredService<IConfiguration>()
+            .GetConnectionString("MuniAPIDBConnectionString")
+            ?? throw new InvalidOperationException("Falta configurar la conexión de SQL Server.");
+        options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
+    });
+}
+else
+{
+    builder.Services.AddDbContext<MuniDbContext>((services, options) =>
+    {
+        var connectionString = services.GetRequiredService<IConfiguration>()
+            .GetConnectionString("MuniAPIDBConnectionString")
+            ?? throw new InvalidOperationException("Falta configurar la conexión de SQLite.");
+        options.UseSqlite(connectionString);
+    });
+}
 
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? new JwtSettings();

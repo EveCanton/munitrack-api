@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure;
 
-public sealed class MuniDbContext(DbContextOptions<MuniDbContext> options) : DbContext(options)
+public class MuniDbContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<Operator> Operators => Set<Operator>();
     public DbSet<Citizen> Citizens => Set<Citizen>();
@@ -32,6 +32,7 @@ public sealed class MuniDbContext(DbContextOptions<MuniDbContext> options) : DbC
         modelBuilder.Entity<Operator>(entity =>
         {
             entity.HasKey(item => item.NLegajo);
+            if (Database.IsSqlServer()) entity.Property(item => item.NLegajo).ValueGeneratedNever();
             entity.Property(item => item.Name).HasMaxLength(100).IsRequired();
             entity.Property(item => item.LastName).HasMaxLength(100).IsRequired();
             entity.Property(item => item.PasswordHash).HasMaxLength(200).IsRequired();
@@ -46,6 +47,7 @@ public sealed class MuniDbContext(DbContextOptions<MuniDbContext> options) : DbC
         modelBuilder.Entity<Citizen>(entity =>
         {
             entity.HasKey(item => item.DNI);
+            if (Database.IsSqlServer()) entity.Property(item => item.DNI).ValueGeneratedNever();
             entity.Property(item => item.Name).HasMaxLength(100).IsRequired();
             entity.Property(item => item.LastName).HasMaxLength(100).IsRequired();
             entity.Property(item => item.Address).HasMaxLength(300).IsRequired();
