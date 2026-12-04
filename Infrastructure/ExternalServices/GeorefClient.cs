@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Application.Common;
 using Application.Dtos;
 using Application.Interfaces;
+using Polly.CircuitBreaker;
 
 namespace Infrastructure.ExternalServices;
 
@@ -49,6 +50,10 @@ public sealed class GeorefClient(HttpClient httpClient) : IGeographyService
         catch (HttpRequestException exception)
         {
             throw new ExternalServiceException("No se pudo conectar con Georef.", exception);
+        }
+        catch (BrokenCircuitException exception)
+        {
+            throw new ExternalServiceException("Georef no está disponible temporalmente. Intentá nuevamente más tarde.", exception);
         }
         catch (System.Text.Json.JsonException exception)
         {

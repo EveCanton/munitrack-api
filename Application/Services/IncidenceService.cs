@@ -52,6 +52,12 @@ public sealed class IncidenceService(
         var incidence = await FindAsync(id);
         var (citizen, operatorEntity, area) = await FindRelationsAsync(request);
 
+        if (!incidence.LocationVerified ||
+            !string.Equals(incidence.Address, request.Address.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            await SetLocationAsync(incidence, request);
+        }
+
         incidence.Date = ToUtc(request.Date);
         incidence.Type = request.Type;
         incidence.Description = request.Description.Trim();
@@ -62,7 +68,6 @@ public sealed class IncidenceService(
         incidence.Operator = operatorEntity;
         incidence.AreaId = area.Id;
         incidence.Area = area;
-        await SetLocationAsync(incidence, request);
         await incidenceRepository.SaveChangesAsync();
         return ToDto(incidence);
     }
@@ -109,41 +114,24 @@ public sealed class IncidenceService(
         Incidence incidence,
         IncidenceRequest request)
     {
-        incidence.Address = request.Address.Trim();
+        NormalizedAddressDto normalized;
         try
         {
-            var normalized = await geographyService.NormalizeAddressAsync(request.Address);
-            incidence.NormalizedAddress = normalized.NormalizedAddress;
-            incidence.Province = normalized.Province;
-            incidence.Municipality = normalized.Municipality;
-            incidence.Locality = normalized.Locality;
-            incidence.Latitude = normalized.Latitude;
-            incidence.Longitude = normalized.Longitude;
-            incidence.LocationVerified = true;
+            normalized = await geographyService.NormalizeAddressAsync(request.Address);
         }
         catch (NotFoundException)
         {
-            SetManualLocation(incidence, request);
+            throw new ValidationException("No se encontró la dirección en Georef. Revisala e intentá nuevamente.");
         }
-        catch (ExternalServiceException)
-        {
-            SetManualLocation(incidence, request);
-        }
-    }
 
-    private static void SetManualLocation(Incidence incidence, IncidenceRequest request)
-    {
-        incidence.NormalizedAddress = null;
-        incidence.Province = string.IsNullOrWhiteSpace(request.Province) ? "Santa Fe" : request.Province.Trim();
-        incidence.Municipality = string.IsNullOrWhiteSpace(request.Municipality)
-            ? "Granadero Baigorria"
-            : request.Municipality.Trim();
-        incidence.Locality = string.IsNullOrWhiteSpace(request.Locality)
-            ? "Granadero Baigorria"
-            : request.Locality.Trim();
-        incidence.Latitude = null;
-        incidence.Longitude = null;
-        incidence.LocationVerified = false;
+        incidence.Address = request.Address.Trim();
+        incidence.NormalizedAddress = normalized.NormalizedAddress;
+        incidence.Province = normalized.Province;
+        incidence.Municipality = normalized.Municipality;
+        incidence.Locality = normalized.Locality;
+        incidence.Latitude = normalized.Latitude;
+        incidence.Longitude = normalized.Longitude;
+        incidence.LocationVerified = true;
     }
 
     private static void ValidateDate(DateTime date)
