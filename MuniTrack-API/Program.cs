@@ -175,6 +175,11 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
         _ => (StatusCodes.Status500InternalServerError, "Ocurrió un error inesperado.")
     };
 
+    if (status == StatusCodes.Status500InternalServerError)
+    {
+        app.Logger.LogError(exception, "Error inesperado al procesar {Path}", context.Request.Path);
+    }
+
     await Results.Problem(title: title, statusCode: status).ExecuteAsync(context);
 }));
 if (app.Environment.IsDevelopment())
