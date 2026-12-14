@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Application.Common;
 using Application.Dtos;
 using Application.Interfaces;
@@ -6,32 +7,42 @@ using Domain.Interfaces;
 
 namespace Application.Services;
 
-public sealed class CitizenService(
-    ICitizenRepository repository,
-    IPasswordHasher passwordHasher,
-    ITemporaryPasswordGenerator passwordGenerator) : ICitizenService
+public class CitizenService : ICitizenService
 {
-    public async Task<IReadOnlyList<CitizenDto>> GetAllAsync() =>
-        (await repository.GetAllAsync()).Select(item => ToDto(item)).ToList();
+    private readonly ICitizenRepository _repository;
+    private const string AllowedPasswordCharacters =
+        "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$?";
 
-    public async Task<CitizenDto> GetByDniAsync(int dni) =>
-        ToDto(await FindAsync(dni));
+    public CitizenService(ICitizenRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task<IReadOnlyList<CitizenDto>> GetAllAsync()
+    {
+        return (await _repository.GetAllAsync()).Select(item => ToDto(item)).ToList();
+    }
+
+    public async Task<CitizenDto> GetByDniAsync(int dni)
+    {
+        return ToDto(await FindAsync(dni));
+    }
 
     public async Task<CreateCitizenResponse> CreateAsync(
         CitizenRequest request)
     {
-        if (await repository.GetByDniAsync(request.Dni) is not null)
+        if (await _repository.GetByDniAsync(request.Dni) is not null)
         {
             throw new ConflictException($"Ya existe un ciudadano con DNI {request.Dni}.");
         }
 
         var email = request.Email.Trim().ToLowerInvariant();
-        if (await repository.ExistsByEmailAsync(email, null))
+        if (await _repository.ExistsByEmailAsync(email, null))
         {
             throw new ConflictException("Ya existe un ciudadano con ese email.");
         }
 
-        var temporaryPassword = passwordGenerator.Generate();
+        var temporaryPassword = GenerateTemporaryPassword();
         var citizen = new Citizen
         {
             DNI = request.Dni,
@@ -40,13 +51,17 @@ public sealed class CitizenService(
             Email = email,
             Phone = request.Phone.Trim(),
             Address = request.Address.Trim(),
-            PasswordHash = passwordHasher.Hash(temporaryPassword),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(temporaryPassword, workFactor: 12),
             MustChangePassword = true
         };
 
-        await repository.AddAsync(citizen);
-        await repository.SaveChangesAsync();
-        return new CreateCitizenResponse(ToDto(citizen), temporaryPassword);
+        await _repository.AddAsync(citizen);
+        await _repository.SaveChangesAsync();
+        return new CreateCitizenResponse
+        {
+            Citizen = ToDto(citizen),
+            TemporaryPassword = temporaryPassword
+        };
     }
 
     public async Task<CitizenDto> UpdateAsync(
@@ -60,7 +75,7 @@ public sealed class CitizenService(
         }
 
         var email = request.Email.Trim().ToLowerInvariant();
-        if (await repository.ExistsByEmailAsync(email, dni))
+        if (await _repository.ExistsByEmailAsync(email, dni))
         {
             throw new ConflictException("Ya existe un ciudadano con ese email.");
         }
@@ -70,7 +85,7 @@ public sealed class CitizenService(
         citizen.Email = email;
         citizen.Phone = request.Phone.Trim();
         citizen.Address = request.Address.Trim();
-        await repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync();
         return ToDto(citizen);
     }
 
@@ -78,24 +93,48 @@ public sealed class CitizenService(
     {
         var citizen = await FindAsync(dni);
         citizen.IsDeleted = true;
-        await repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync();
     }
 
     public async Task<ResetPasswordResponse> ResetPasswordAsync(int dni)
     {
         var citizen = await FindAsync(dni);
-        var temporaryPassword = passwordGenerator.Generate();
-        citizen.PasswordHash = passwordHasher.Hash(temporaryPassword);
+        var temporaryPassword = GenerateTemporaryPassword();
+        citizen.PasswordHash = BCrypt.Net.BCrypt.HashPassword(temporaryPassword, workFactor: 12);
         citizen.MustChangePassword = true;
-        await repository.SaveChangesAsync();
-        return new ResetPasswordResponse(temporaryPassword);
+        await _repository.SaveChangesAsync();
+        return new ResetPasswordResponse { TemporaryPassword = temporaryPassword };
     }
 
-    private async Task<Citizen> FindAsync(int dni) =>
-        await repository.GetByDniAsync(dni)
+    private async Task<Citizen> FindAsync(int dni)
+    {
+        return await _repository.GetByDniAsync(dni)
             ?? throw new NotFoundException($"No se encontró el ciudadano con DNI {dni}.");
+    }
 
-    private static CitizenDto ToDto(Citizen citizen) =>
-        new(citizen.DNI, citizen.Name, citizen.LastName, citizen.Email, citizen.Phone,
-            citizen.Address, citizen.MustChangePassword, !citizen.IsDeleted);
+    private static string GenerateTemporaryPassword()
+    {
+        var password = new char[12];
+        for (var index = 0; index < password.Length; index++)
+        {
+            password[index] = AllowedPasswordCharacters[RandomNumberGenerator.GetInt32(AllowedPasswordCharacters.Length)];
+        }
+
+        return new string(password);
+    }
+
+    private static CitizenDto ToDto(Citizen citizen)
+    {
+        return new CitizenDto
+        {
+            Dni = citizen.DNI,
+            Name = citizen.Name,
+            LastName = citizen.LastName,
+            Email = citizen.Email,
+            Phone = citizen.Phone,
+            Address = citizen.Address,
+            MustChangePassword = citizen.MustChangePassword,
+            IsActive = !citizen.IsDeleted
+        };
+    }
 }

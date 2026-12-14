@@ -1,31 +1,19 @@
-using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enum;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure;
 
-public class MuniDbContext(DbContextOptions options) : DbContext(options)
+public class MuniDbContext : DbContext
 {
-    public DbSet<Operator> Operators => Set<Operator>();
-    public DbSet<Citizen> Citizens => Set<Citizen>();
-    public DbSet<Incidence> Incidences => Set<Incidence>();
-    public DbSet<Area> Areas => Set<Area>();
-
-    internal void AddDevelopmentSysAdmin(IPasswordHasher passwordHasher)
+    public MuniDbContext(DbContextOptions options) : base(options)
     {
-        Operators.Add(new Operator
-        {
-            NLegajo = 900001,
-            DNI = 99000001,
-            Name = "Admin",
-            LastName = "Local",
-            Email = "admin@munitrack.example",
-            Phone = "3400000000",
-            PasswordHash = passwordHasher.Hash("MuniTrack-Local!"),
-            Role = Role.SysAdmin
-        });
     }
+
+    public DbSet<Operator> Operators { get; set; } = null!;
+    public DbSet<Citizen> Citizens { get; set; } = null!;
+    public DbSet<Incidence> Incidences { get; set; } = null!;
+    public DbSet<Area> Areas { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -93,5 +81,7 @@ public class MuniDbContext(DbContextOptions options) : DbContext(options)
                 .HasForeignKey(item => item.AreaId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        base.OnModelCreating(modelBuilder);
     }
 }

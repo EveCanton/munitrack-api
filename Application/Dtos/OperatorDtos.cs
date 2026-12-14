@@ -3,7 +3,7 @@ using Domain.Enum;
 
 namespace Application.Dtos;
 
-public sealed class CreateOperatorRequest
+public class CreateOperatorRequest
 {
     [Range(1, int.MaxValue)]
     public int NLegajo { get; set; }
@@ -30,7 +30,7 @@ public sealed class CreateOperatorRequest
     public Role Role { get; set; }
 }
 
-public sealed class UpdateOperatorRequest
+public class UpdateOperatorRequest
 {
     [Range(1_000_000, 99_999_999)]
     public int Dni { get; set; }
@@ -54,12 +54,14 @@ public sealed class UpdateOperatorRequest
     public Role Role { get; set; }
 }
 
-public sealed record OperatorDto(
-    int NLegajo,
-    int Dni,
-    string Name,
-    string LastName,
-    string Phone,
-    string Email,
-    Role Role,
-    bool IsActive);
+public class OperatorDto
+{
+    public int NLegajo { get; set; }
+    public int Dni { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public Role Role { get; set; }
+    public bool IsActive { get; set; }
+}

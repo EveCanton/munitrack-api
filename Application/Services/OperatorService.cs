@@ -7,24 +7,32 @@ using Domain.Interfaces;
 
 namespace Application.Services;
 
-public sealed class OperatorService(
-    IOperatorRepository repository,
-    IPasswordHasher passwordHasher) : IOperatorService
+public class OperatorService : IOperatorService
 {
-    public async Task<IReadOnlyList<OperatorDto>> GetAllAsync() =>
-        (await repository.GetAllAsync())
+    private readonly IOperatorRepository _repository;
+    public OperatorService(IOperatorRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task<IReadOnlyList<OperatorDto>> GetAllAsync()
+    {
+        return (await _repository.GetAllAsync())
             .Where(item => item.Role != Role.SysAdmin)
             .Select(item => ToDto(item))
             .ToList();
+    }
 
-    public async Task<OperatorDto> GetByLegajoAsync(int legajo) =>
-        ToDto(await FindManageableAsync(legajo));
+    public async Task<OperatorDto> GetByLegajoAsync(int legajo)
+    {
+        return ToDto(await FindManageableAsync(legajo));
+    }
 
     public async Task<OperatorDto> CreateAsync(
         CreateOperatorRequest request)
     {
         ValidateManageableRole(request.Role);
-        if (await repository.GetByLegajoAsync(request.NLegajo) is not null)
+        if (await _repository.GetByLegajoAsync(request.NLegajo) is not null)
         {
             throw new ConflictException($"Ya existe un operador con legajo {request.NLegajo}.");
         }
@@ -36,14 +44,14 @@ public sealed class OperatorService(
             DNI = request.Dni,
             Name = request.Name.Trim(),
             LastName = request.LastName.Trim(),
-            PasswordHash = passwordHasher.Hash(request.Password),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12),
             Phone = request.Phone.Trim(),
             Email = request.Email.Trim().ToLowerInvariant(),
             Role = request.Role
         };
 
-        await repository.AddAsync(operatorEntity);
-        await repository.SaveChangesAsync();
+        await _repository.AddAsync(operatorEntity);
+        await _repository.SaveChangesAsync();
         return ToDto(operatorEntity);
     }
 
@@ -63,10 +71,10 @@ public sealed class OperatorService(
         operatorEntity.Role = request.Role;
         if (!string.IsNullOrWhiteSpace(request.Password))
         {
-            operatorEntity.PasswordHash = passwordHasher.Hash(request.Password);
+            operatorEntity.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12);
         }
 
-        await repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync();
         return ToDto(operatorEntity);
     }
 
@@ -74,12 +82,12 @@ public sealed class OperatorService(
     {
         var operatorEntity = await FindManageableAsync(legajo);
         operatorEntity.IsDeleted = true;
-        await repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync();
     }
 
     private async Task<Operator> FindManageableAsync(int legajo)
     {
-        var operatorEntity = await repository.GetByLegajoAsync(legajo)
+        var operatorEntity = await _repository.GetByLegajoAsync(legajo)
             ?? throw new NotFoundException($"No se encontró el operador con legajo {legajo}.");
         if (operatorEntity.Role == Role.SysAdmin)
         {
@@ -94,12 +102,12 @@ public sealed class OperatorService(
         string email,
         int? excludingLegajo)
     {
-        if (await repository.ExistsByDniAsync(dni, excludingLegajo))
+        if (await _repository.ExistsByDniAsync(dni, excludingLegajo))
         {
             throw new ConflictException($"Ya existe un operador con DNI {dni}.");
         }
 
-        if (await repository.ExistsByEmailAsync(email.Trim(), excludingLegajo))
+        if (await _repository.ExistsByEmailAsync(email.Trim(), excludingLegajo))
         {
             throw new ConflictException("Ya existe un operador con ese email.");
         }
@@ -113,8 +121,18 @@ public sealed class OperatorService(
         }
     }
 
-    private static OperatorDto ToDto(Operator operatorEntity) =>
-        new(operatorEntity.NLegajo, operatorEntity.DNI, operatorEntity.Name,
-            operatorEntity.LastName, operatorEntity.Phone, operatorEntity.Email,
-            operatorEntity.Role, !operatorEntity.IsDeleted);
+    private static OperatorDto ToDto(Operator operatorEntity)
+    {
+        return new OperatorDto
+        {
+            NLegajo = operatorEntity.NLegajo,
+            Dni = operatorEntity.DNI,
+            Name = operatorEntity.Name,
+            LastName = operatorEntity.LastName,
+            Phone = operatorEntity.Phone,
+            Email = operatorEntity.Email,
+            Role = operatorEntity.Role,
+            IsActive = !operatorEntity.IsDeleted
+        };
+    }
 }

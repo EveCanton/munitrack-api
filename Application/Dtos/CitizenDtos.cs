@@ -23,17 +23,29 @@ public class CitizenRequest
     public string Address { get; set; } = string.Empty;
 }
 
-public sealed class UpdateCitizenRequest : CitizenRequest;
+public class UpdateCitizenRequest : CitizenRequest
+{
+}
 
-public sealed record CitizenDto(
-    int Dni,
-    string Name,
-    string LastName,
-    string Email,
-    string Phone,
-    string Address,
-    bool MustChangePassword,
-    bool IsActive);
+public class CitizenDto
+{
+    public int Dni { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public bool MustChangePassword { get; set; }
+    public bool IsActive { get; set; }
+}
 
-public sealed record CreateCitizenResponse(CitizenDto Citizen, string TemporaryPassword);
-public sealed record ResetPasswordResponse(string TemporaryPassword);
+public class CreateCitizenResponse
+{
+    public CitizenDto Citizen { get; set; } = new();
+    public string TemporaryPassword { get; set; } = string.Empty;
+}
+
+public class ResetPasswordResponse
+{
+    public string TemporaryPassword { get; set; } = string.Empty;
+}

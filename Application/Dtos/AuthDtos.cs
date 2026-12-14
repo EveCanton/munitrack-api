@@ -3,7 +3,7 @@ using Domain.Enum;
 
 namespace Application.Dtos;
 
-public sealed class OperatorLoginRequest
+public class OperatorLoginRequest
 {
     [Range(1, int.MaxValue)]
     public int NLegajo { get; set; }
@@ -12,7 +12,7 @@ public sealed class OperatorLoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
-public sealed class CitizenLoginRequest
+public class CitizenLoginRequest
 {
     [Range(1, int.MaxValue)]
     public int Dni { get; set; }
@@ -21,7 +21,7 @@ public sealed class CitizenLoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
-public sealed class ChangePasswordRequest
+public class ChangePasswordRequest
 {
     [Required]
     public string CurrentPassword { get; set; } = string.Empty;
@@ -30,6 +30,17 @@ public sealed class ChangePasswordRequest
     public string NewPassword { get; set; } = string.Empty;
 }
 
-public sealed record AuthUserDto(string Id, string DisplayName, Role Role);
-public sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, bool MustChangePassword, AuthUserDto User);
-public sealed record AuthenticatedAccount(string Id, string Name, string LastName, Role Role, bool MustChangePassword);
+public class AuthUserDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public Role Role { get; set; }
+}
+
+public class AuthResponse
+{
+    public string AccessToken { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public bool MustChangePassword { get; set; }
+    public AuthUserDto User { get; set; } = new();
+}

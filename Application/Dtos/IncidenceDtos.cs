@@ -45,40 +45,60 @@ public class IncidenceRequest
     public bool LocationVerified { get; set; }
 }
 
-public sealed class CreateIncidenceRequest : IncidenceRequest;
-public sealed class UpdateIncidenceRequest : IncidenceRequest;
+public class CreateIncidenceRequest : IncidenceRequest
+{
+}
 
-public sealed record CitizenSummaryDto(int Dni, string Name, string LastName);
-public sealed record OperatorSummaryDto(int NLegajo, string Name, string LastName);
+public class UpdateIncidenceRequest : IncidenceRequest
+{
+}
 
-public sealed record IncidenceDto(
-    int Id,
-    DateTime Date,
-    IncidenceType Type,
-    string Description,
-    IncidenceState State,
-    int CitizenDni,
-    int OperatorNLegajo,
-    int AreaId,
-    CitizenSummaryDto Citizen,
-    OperatorSummaryDto Operator,
-    AreaDto Area,
-    string Address,
-    string? NormalizedAddress,
-    string Province,
-    string Municipality,
-    string Locality,
-    double? Latitude,
-    double? Longitude,
-    bool LocationVerified,
-    bool IsActive);
+public class CitizenSummaryDto
+{
+    public int Dni { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+}
 
-public sealed record NormalizedAddressDto(
-    string Address,
-    string NormalizedAddress,
-    string Province,
-    string Municipality,
-    string Locality,
-    double? Latitude,
-    double? Longitude,
-    bool LocationVerified);
+public class OperatorSummaryDto
+{
+    public int NLegajo { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+}
+
+public class IncidenceDto
+{
+    public int Id { get; set; }
+    public DateTime Date { get; set; }
+    public IncidenceType Type { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public IncidenceState State { get; set; }
+    public int CitizenDni { get; set; }
+    public int OperatorNLegajo { get; set; }
+    public int AreaId { get; set; }
+    public CitizenSummaryDto Citizen { get; set; } = new();
+    public OperatorSummaryDto Operator { get; set; } = new();
+    public AreaDto Area { get; set; } = new();
+    public string Address { get; set; } = string.Empty;
+    public string? NormalizedAddress { get; set; }
+    public string Province { get; set; } = string.Empty;
+    public string Municipality { get; set; } = string.Empty;
+    public string Locality { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public bool LocationVerified { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public class NormalizedAddressDto
+{
+    public string Address { get; set; } = string.Empty;
+    public string NormalizedAddress { get; set; } = string.Empty;
+    public string Province { get; set; } = string.Empty;
+    public string Municipality { get; set; } = string.Empty;
+    public string Locality { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public bool LocationVerified { get; set; }
+}

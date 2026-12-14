@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Infrastructure;
 
-public sealed class SqlServerMuniDbContext(DbContextOptions<SqlServerMuniDbContext> options)
+public class SqlServerMuniDbContext(DbContextOptions<SqlServerMuniDbContext> options)
     : MuniDbContext(options);
 
-public sealed class SqlServerMuniDbContextFactory : IDesignTimeDbContextFactory<SqlServerMuniDbContext>
+public class SqlServerMuniDbContextFactory : IDesignTimeDbContextFactory<SqlServerMuniDbContext>
 {
     public SqlServerMuniDbContext CreateDbContext(string[] args)
     {

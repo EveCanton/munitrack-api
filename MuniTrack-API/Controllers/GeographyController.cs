@@ -8,8 +8,15 @@ namespace MuniTrack_API.Controllers;
 [ApiController]
 [Route("api/geography")]
 [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]
-public sealed class GeographyController(IGeographyService service) : ControllerBase
+public class GeographyController : ControllerBase
 {
+    private readonly IGeographyService _geographyService;
+
+    public GeographyController(IGeographyService geographyService)
+    {
+        _geographyService = geographyService;
+    }
+
     [HttpGet("normalize-address")]
     public async Task<ActionResult<NormalizedAddressDto>> NormalizeAddress(
         [FromQuery] string address)
@@ -22,6 +29,6 @@ public sealed class GeographyController(IGeographyService service) : ControllerB
             }));
         }
 
-        return Ok(await service.NormalizeAddressAsync(address));
+        return Ok(await _geographyService.NormalizeAddressAsync(address));
     }
 }

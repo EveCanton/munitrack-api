@@ -9,7 +9,6 @@ using Domain.Interfaces;
 using Infrastructure;
 using Infrastructure.ExternalServices;
 using Infrastructure.Repository;
-using Infrastructure.Security;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -63,26 +62,29 @@ else
     });
 }
 
-var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
-    ?? new JwtSettings();
+var authentication = builder.Configuration.GetSection("Authentication");
+var issuer = authentication["Issuer"];
+var audience = authentication["Audience"];
+var secretForKey = authentication["SecretForKey"];
+var expirationMinutes = authentication.GetValue<int?>("ExpirationMinutes") ?? 60;
 
-if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience))
+if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
 {
     throw new InvalidOperationException("Authentication:Issuer y Authentication:Audience son obligatorios.");
 }
 
-if (jwtSettings.SecretForKey.Length < 32)
+if (string.IsNullOrWhiteSpace(secretForKey) || secretForKey.Length < 32)
 {
     throw new InvalidOperationException("Authentication:SecretForKey debe tener al menos 32 caracteres.");
 }
 
 if (!builder.Environment.IsDevelopment())
 {
-    var secretPath = $"{JwtSettings.SectionName}:{nameof(JwtSettings.SecretForKey)}";
+    const string secretPath = "Authentication:SecretForKey";
     var usesLocalSecret = ((IConfigurationRoot)builder.Configuration).Providers
         .OfType<JsonConfigurationProvider>()
         .Any(provider => provider.Source.Path == "appsettings.json" &&
-            provider.TryGet(secretPath, out var localSecret) && localSecret == jwtSettings.SecretForKey);
+            provider.TryGet(secretPath, out var localSecret) && localSecret == secretForKey);
 
     if (usesLocalSecret)
     {
@@ -91,14 +93,10 @@ if (!builder.Environment.IsDevelopment())
     }
 }
 
-if (jwtSettings.ExpirationMinutes <= 0)
+if (expirationMinutes <= 0)
 {
     throw new InvalidOperationException("La duración del token debe ser positiva.");
 }
-
-builder.Services.AddSingleton(jwtSettings);
-builder.Services.Configure<SysAdminSettings>(
-    builder.Configuration.GetSection(SysAdminSettings.SectionName));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -110,9 +108,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateIssuerSigningKey = true,
             ValidateLifetime = true,
-            ValidIssuer = jwtSettings.Issuer,
-            ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretForKey)),
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretForKey)),
             RoleClaimType = "role",
             NameClaimType = JwtRegisteredClaimNames.Sub,
             ClockSkew = TimeSpan.FromSeconds(30)
@@ -127,6 +125,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(AuthorizationPolicies.CitizenAccess, policy =>
         policy.RequireRole(Role.Citizen.ToString()));
 });
+
+//reglas de las políticas
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -146,9 +146,6 @@ builder.Services.AddScoped<IOperatorRepository, OperatorRepository>();
 builder.Services.AddScoped<ICitizenRepository, CitizenRepository>();
 builder.Services.AddScoped<IIncidenceRepository, IncidenceRepository>();
 builder.Services.AddScoped<IAreaRepository, AreaRepository>();
-builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
-builder.Services.AddSingleton<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
-builder.Services.AddScoped<SysAdminSeeder>();
 
 builder.Services.AddHttpClient<IGeographyService, GeorefClient>(client =>
     {
@@ -195,7 +192,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-await app.InitializeDatabaseAsync();
 await app.RunAsync();
 
 public partial class Program;

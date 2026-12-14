@@ -6,18 +6,37 @@ using Domain.Interfaces;
 
 namespace Application.Services;
 
-public sealed class IncidenceService(
-    IIncidenceRepository incidenceRepository,
-    ICitizenRepository citizenRepository,
-    IOperatorRepository operatorRepository,
-    IAreaRepository areaRepository,
-    IGeographyService geographyService) : IIncidenceService
+public class IncidenceService : IIncidenceService
 {
-    public async Task<IReadOnlyList<IncidenceDto>> GetAllAsync() =>
-        (await incidenceRepository.GetAllAsync()).Select(item => ToDto(item)).ToList();
+    private readonly IIncidenceRepository _incidenceRepository;
+    private readonly ICitizenRepository _citizenRepository;
+    private readonly IOperatorRepository _operatorRepository;
+    private readonly IAreaRepository _areaRepository;
+    private readonly IGeographyService _geographyService;
 
-    public async Task<IncidenceDto> GetByIdAsync(int id) =>
-        ToDto(await FindAsync(id));
+    public IncidenceService(
+        IIncidenceRepository incidenceRepository,
+        ICitizenRepository citizenRepository,
+        IOperatorRepository operatorRepository,
+        IAreaRepository areaRepository,
+        IGeographyService geographyService)
+    {
+        _incidenceRepository = incidenceRepository;
+        _citizenRepository = citizenRepository;
+        _operatorRepository = operatorRepository;
+        _areaRepository = areaRepository;
+        _geographyService = geographyService;
+    }
+
+    public async Task<IReadOnlyList<IncidenceDto>> GetAllAsync()
+    {
+        return (await _incidenceRepository.GetAllAsync()).Select(item => ToDto(item)).ToList();
+    }
+
+    public async Task<IncidenceDto> GetByIdAsync(int id)
+    {
+        return ToDto(await FindAsync(id));
+    }
 
     public async Task<IncidenceDto> CreateAsync(
         CreateIncidenceRequest request)
@@ -39,8 +58,8 @@ public sealed class IncidenceService(
         };
 
         await SetLocationAsync(incidence, request);
-        await incidenceRepository.AddAsync(incidence);
-        await incidenceRepository.SaveChangesAsync();
+        await _incidenceRepository.AddAsync(incidence);
+        await _incidenceRepository.SaveChangesAsync();
         return ToDto(incidence);
     }
 
@@ -68,7 +87,7 @@ public sealed class IncidenceService(
         incidence.Operator = operatorEntity;
         incidence.AreaId = area.Id;
         incidence.Area = area;
-        await incidenceRepository.SaveChangesAsync();
+        await _incidenceRepository.SaveChangesAsync();
         return ToDto(incidence);
     }
 
@@ -76,36 +95,39 @@ public sealed class IncidenceService(
     {
         var incidence = await FindAsync(id);
         incidence.IsDeleted = true;
-        await incidenceRepository.SaveChangesAsync();
+        await _incidenceRepository.SaveChangesAsync();
     }
 
-    public async Task<IReadOnlyList<IncidenceDto>> GetForCitizenAsync(
-        int citizenDni) =>
-        (await incidenceRepository.GetByCitizenDniAsync(citizenDni))
+    public async Task<IReadOnlyList<IncidenceDto>> GetForCitizenAsync(int citizenDni)
+    {
+        return (await _incidenceRepository.GetByCitizenDniAsync(citizenDni))
             .Select(item => ToDto(item))
             .ToList();
+    }
 
     public async Task<IncidenceDto> GetForCitizenByIdAsync(
         int citizenDni,
         int id)
     {
-        var incidence = await incidenceRepository.GetByIdAndCitizenDniAsync(id, citizenDni)
+        var incidence = await _incidenceRepository.GetByIdAndCitizenDniAsync(id, citizenDni)
             ?? throw new NotFoundException($"No se encontró la incidencia {id}.");
         return ToDto(incidence);
     }
 
-    private async Task<Incidence> FindAsync(int id) =>
-        await incidenceRepository.GetByIdAsync(id)
+    private async Task<Incidence> FindAsync(int id)
+    {
+        return await _incidenceRepository.GetByIdAsync(id)
             ?? throw new NotFoundException($"No se encontró la incidencia {id}.");
+    }
 
     private async Task<(Citizen Citizen, Operator Operator, Area Area)> FindRelationsAsync(
         IncidenceRequest request)
     {
-        var citizen = await citizenRepository.GetByDniAsync(request.CitizenDni)
+        var citizen = await _citizenRepository.GetByDniAsync(request.CitizenDni)
             ?? throw new NotFoundException($"No se encontró el ciudadano con DNI {request.CitizenDni}.");
-        var operatorEntity = await operatorRepository.GetByLegajoAsync(request.OperatorNLegajo)
+        var operatorEntity = await _operatorRepository.GetByLegajoAsync(request.OperatorNLegajo)
             ?? throw new NotFoundException($"No se encontró el operador con legajo {request.OperatorNLegajo}.");
-        var area = await areaRepository.GetByIdAsync(request.AreaId)
+        var area = await _areaRepository.GetByIdAsync(request.AreaId)
             ?? throw new NotFoundException($"No se encontró el área {request.AreaId}.");
         return (citizen, operatorEntity, area);
     }
@@ -117,7 +139,7 @@ public sealed class IncidenceService(
         NormalizedAddressDto normalized;
         try
         {
-            normalized = await geographyService.NormalizeAddressAsync(request.Address);
+            normalized = await _geographyService.NormalizeAddressAsync(request.Address);
         }
         catch (NotFoundException)
         {
@@ -142,33 +164,56 @@ public sealed class IncidenceService(
         }
     }
 
-    private static DateTime ToUtc(DateTime date) => date.Kind switch
+    private static DateTime ToUtc(DateTime date)
     {
-        DateTimeKind.Utc => date,
-        DateTimeKind.Local => date.ToUniversalTime(),
-        _ => DateTime.SpecifyKind(date, DateTimeKind.Utc)
-    };
+        return date.Kind switch
+        {
+            DateTimeKind.Utc => date,
+            DateTimeKind.Local => date.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(date, DateTimeKind.Utc)
+        };
+    }
 
-    private static IncidenceDto ToDto(Incidence incidence) =>
-        new(
-            incidence.Id,
-            incidence.Date,
-            incidence.Type,
-            incidence.Description,
-            incidence.State,
-            incidence.CitizenDni,
-            incidence.OperatorNLegajo,
-            incidence.AreaId,
-            new CitizenSummaryDto(incidence.CitizenDni, incidence.Citizen.Name, incidence.Citizen.LastName),
-            new OperatorSummaryDto(incidence.OperatorNLegajo, incidence.Operator.Name, incidence.Operator.LastName),
-            new AreaDto(incidence.Area.Id, incidence.Area.Name, incidence.Area.Description, !incidence.Area.IsDeleted),
-            incidence.Address,
-            incidence.NormalizedAddress,
-            incidence.Province,
-            incidence.Municipality,
-            incidence.Locality,
-            incidence.Latitude,
-            incidence.Longitude,
-            incidence.LocationVerified,
-            !incidence.IsDeleted);
+    private static IncidenceDto ToDto(Incidence incidence)
+    {
+        return new IncidenceDto
+        {
+            Id = incidence.Id,
+            Date = incidence.Date,
+            Type = incidence.Type,
+            Description = incidence.Description,
+            State = incidence.State,
+            CitizenDni = incidence.CitizenDni,
+            OperatorNLegajo = incidence.OperatorNLegajo,
+            AreaId = incidence.AreaId,
+            Citizen = new CitizenSummaryDto
+            {
+                Dni = incidence.CitizenDni,
+                Name = incidence.Citizen.Name,
+                LastName = incidence.Citizen.LastName
+            },
+            Operator = new OperatorSummaryDto
+            {
+                NLegajo = incidence.OperatorNLegajo,
+                Name = incidence.Operator.Name,
+                LastName = incidence.Operator.LastName
+            },
+            Area = new AreaDto
+            {
+                Id = incidence.Area.Id,
+                Name = incidence.Area.Name,
+                Description = incidence.Area.Description,
+                IsActive = !incidence.Area.IsDeleted
+            },
+            Address = incidence.Address,
+            NormalizedAddress = incidence.NormalizedAddress,
+            Province = incidence.Province,
+            Municipality = incidence.Municipality,
+            Locality = incidence.Locality,
+            Latitude = incidence.Latitude,
+            Longitude = incidence.Longitude,
+            LocationVerified = incidence.LocationVerified,
+            IsActive = !incidence.IsDeleted
+        };
+    }
 }

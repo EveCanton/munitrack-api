@@ -2,13 +2,27 @@ using Domain.Interfaces;
 
 namespace Infrastructure.Repository;
 
-public class GenericRepository<T>(MuniDbContext context) : IRepository<T> where T : class
+public class GenericRepository<T> : IRepository<T> where T : class
 {
-    protected MuniDbContext Context { get; } = context;
+    private readonly MuniDbContext _context;
 
-    public async Task AddAsync(T entity) =>
+    public GenericRepository(MuniDbContext context)
+    {
+        _context = context;
+    }
+
+    protected MuniDbContext Context
+    {
+        get { return _context; }
+    }
+
+    public async Task AddAsync(T entity)
+    {
         await Context.Set<T>().AddAsync(entity);
+    }
 
-    public Task SaveChangesAsync() =>
-        Context.SaveChangesAsync();
+    public Task SaveChangesAsync()
+    {
+        return Context.SaveChangesAsync();
+    }
 }

@@ -12,13 +12,19 @@ public static class GeorefResiliencePolicies
         TimeSpan.FromSeconds(1)
     ];
 
-    public static IAsyncPolicy<HttpResponseMessage> CreateCircuitBreakerPolicy() =>
-        TransientErrors().CircuitBreakerAsync(5, TimeSpan.FromSeconds(30));
+    public static IAsyncPolicy<HttpResponseMessage> CreateCircuitBreakerPolicy()
+    {
+        return TransientErrors().CircuitBreakerAsync(5, TimeSpan.FromSeconds(30));
+    }
 
-    public static IAsyncPolicy<HttpResponseMessage> CreateRetryPolicy() =>
-        TransientErrors().WaitAndRetryAsync(RetryDelays);
+    public static IAsyncPolicy<HttpResponseMessage> CreateRetryPolicy()
+    {
+        return TransientErrors().WaitAndRetryAsync(RetryDelays);
+    }
 
-    private static PolicyBuilder<HttpResponseMessage> TransientErrors() =>
-        HttpPolicyExtensions.HandleTransientHttpError()
+    private static PolicyBuilder<HttpResponseMessage> TransientErrors()
+    {
+        return HttpPolicyExtensions.HandleTransientHttpError()
             .OrResult(response => (int)response.StatusCode == 429);
+    }
 }

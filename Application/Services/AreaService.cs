@@ -6,25 +6,36 @@ using Domain.Interfaces;
 
 namespace Application.Services;
 
-public sealed class AreaService(IAreaRepository repository) : IAreaService
+public class AreaService : IAreaService
 {
-    public async Task<IReadOnlyList<AreaDto>> GetAllAsync() =>
-        (await repository.GetAllAsync()).Select(item => ToDto(item)).ToList();
+    private readonly IAreaRepository _repository;
 
-    public async Task<AreaDto> GetByIdAsync(int id) =>
-        ToDto(await FindAsync(id));
+    public AreaService(IAreaRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task<IReadOnlyList<AreaDto>> GetAllAsync()
+    {
+        return (await _repository.GetAllAsync()).Select(item => ToDto(item)).ToList();
+    }
+
+    public async Task<AreaDto> GetByIdAsync(int id)
+    {
+        return ToDto(await FindAsync(id));
+    }
 
     public async Task<AreaDto> CreateAsync(AreaRequest request)
     {
         var name = request.Name.Trim();
-        if (await repository.ExistsByNameAsync(name, null))
+        if (await _repository.ExistsByNameAsync(name, null))
         {
             throw new ConflictException("Ya existe un área con ese nombre.");
         }
 
         var area = new Area { Name = name, Description = CleanOptional(request.Description) };
-        await repository.AddAsync(area);
-        await repository.SaveChangesAsync();
+        await _repository.AddAsync(area);
+        await _repository.SaveChangesAsync();
         return ToDto(area);
     }
 
@@ -32,14 +43,14 @@ public sealed class AreaService(IAreaRepository repository) : IAreaService
     {
         var area = await FindAsync(id);
         var name = request.Name.Trim();
-        if (await repository.ExistsByNameAsync(name, id))
+        if (await _repository.ExistsByNameAsync(name, id))
         {
             throw new ConflictException("Ya existe un área con ese nombre.");
         }
 
         area.Name = name;
         area.Description = CleanOptional(request.Description);
-        await repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync();
         return ToDto(area);
     }
 
@@ -47,16 +58,28 @@ public sealed class AreaService(IAreaRepository repository) : IAreaService
     {
         var area = await FindAsync(id);
         area.IsDeleted = true;
-        await repository.SaveChangesAsync();
+        await _repository.SaveChangesAsync();
     }
 
-    private async Task<Area> FindAsync(int id) =>
-        await repository.GetByIdAsync(id)
+    private async Task<Area> FindAsync(int id)
+    {
+        return await _repository.GetByIdAsync(id)
             ?? throw new NotFoundException($"No se encontró el área {id}.");
+    }
 
-    private static AreaDto ToDto(Area area) =>
-        new(area.Id, area.Name, area.Description, !area.IsDeleted);
+    private static AreaDto ToDto(Area area)
+    {
+        return new AreaDto
+        {
+            Id = area.Id,
+            Name = area.Name,
+            Description = area.Description,
+            IsActive = !area.IsDeleted
+        };
+    }
 
-    private static string? CleanOptional(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? CleanOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 }

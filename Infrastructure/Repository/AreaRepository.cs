@@ -4,16 +4,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repository;
 
-public sealed class AreaRepository(MuniDbContext context) : GenericRepository<Area>(context), IAreaRepository
+public class AreaRepository : GenericRepository<Area>, IAreaRepository
 {
-    public async Task<IReadOnlyList<Area>> GetAllAsync() =>
-        await Context.Areas.AsNoTracking().OrderBy(item => item.Name).ToListAsync();
+    public AreaRepository(MuniDbContext context) : base(context)
+    {
+    }
 
-    public Task<Area?> GetByIdAsync(int id) =>
-        Context.Areas.FirstOrDefaultAsync(item => item.Id == id);
+    public async Task<IReadOnlyList<Area>> GetAllAsync()
+    {
+        return await Context.Areas.AsNoTracking().OrderBy(item => item.Name).ToListAsync();
+    }
 
-    public Task<bool> ExistsByNameAsync(string name, int? excludingId) =>
-        Context.Areas.AnyAsync(
+    public Task<Area?> GetByIdAsync(int id)
+    {
+        return Context.Areas.FirstOrDefaultAsync(item => item.Id == id);
+    }
+
+    public Task<bool> ExistsByNameAsync(string name, int? excludingId)
+    {
+        return Context.Areas.AnyAsync(
             item => item.Name.ToLower() == name.ToLower() &&
                     (!excludingId.HasValue || item.Id != excludingId.Value));
+    }
 }

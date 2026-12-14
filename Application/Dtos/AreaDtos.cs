@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Application.Dtos;
 
-public sealed class AreaRequest
+public class AreaRequest
 {
     [Required, StringLength(100)]
     public string Name { get; set; } = string.Empty;
@@ -11,4 +11,10 @@ public sealed class AreaRequest
     public string? Description { get; set; }
 }
 
-public sealed record AreaDto(int Id, string Name, string? Description, bool IsActive);
+public class AreaDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public bool IsActive { get; set; }
+}

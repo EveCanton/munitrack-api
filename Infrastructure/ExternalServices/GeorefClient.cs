@@ -7,8 +7,15 @@ using Polly.CircuitBreaker;
 
 namespace Infrastructure.ExternalServices;
 
-public sealed class GeorefClient(HttpClient httpClient) : IGeographyService
+public class GeorefClient : IGeographyService
 {
+    private readonly HttpClient _httpClient;
+
+    public GeorefClient(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+    }
+
     public async Task<NormalizedAddressDto> NormalizeAddressAsync(
         string address)
     {
@@ -18,7 +25,7 @@ public sealed class GeorefClient(HttpClient httpClient) : IGeographyService
 
         try
         {
-            using var response = await httpClient.GetAsync(requestUri);
+            using var response = await _httpClient.GetAsync(requestUri);
             if (!response.IsSuccessStatusCode)
             {
                 throw new ExternalServiceException(
@@ -29,15 +36,17 @@ public sealed class GeorefClient(HttpClient httpClient) : IGeographyService
             var result = payload?.Direcciones?.FirstOrDefault()
                 ?? throw new NotFoundException("No se encontró una dirección coincidente.");
 
-            return new NormalizedAddressDto(
-                address.Trim(),
-                string.IsNullOrWhiteSpace(result.Nomenclatura) ? address.Trim() : result.Nomenclatura,
-                result.Provincia?.Nombre ?? "Santa Fe",
-                result.Municipio?.Nombre ?? "Granadero Baigorria",
-                result.Localidad?.Nombre ?? "Granadero Baigorria",
-                result.Ubicacion?.Lat,
-                result.Ubicacion?.Lon,
-                true);
+            return new NormalizedAddressDto
+            {
+                Address = address.Trim(),
+                NormalizedAddress = string.IsNullOrWhiteSpace(result.Nomenclatura) ? address.Trim() : result.Nomenclatura,
+                Province = result.Provincia?.Nombre ?? "Santa Fe",
+                Municipality = result.Municipio?.Nombre ?? "Granadero Baigorria",
+                Locality = result.Localidad?.Nombre ?? "Granadero Baigorria",
+                Latitude = result.Ubicacion?.Lat,
+                Longitude = result.Ubicacion?.Lon,
+                LocationVerified = true
+            };
         }
         catch (NotFoundException)
         {
@@ -61,13 +70,13 @@ public sealed class GeorefClient(HttpClient httpClient) : IGeographyService
         }
     }
 
-    private sealed class GeorefResponse
+    private class GeorefResponse
     {
         [JsonPropertyName("direcciones")]
         public List<GeorefAddress>? Direcciones { get; set; }
     }
 
-    private sealed class GeorefAddress
+    private class GeorefAddress
     {
         [JsonPropertyName("nomenclatura")]
         public string Nomenclatura { get; set; } = string.Empty;
@@ -85,13 +94,13 @@ public sealed class GeorefClient(HttpClient httpClient) : IGeographyService
         public Location? Ubicacion { get; set; }
     }
 
-    private sealed class NamedItem
+    private class NamedItem
     {
         [JsonPropertyName("nombre")]
         public string? Nombre { get; set; }
     }
 
-    private sealed class Location
+    private class Location
     {
         [JsonPropertyName("lat")]
         public double? Lat { get; set; }
