@@ -21,19 +21,29 @@ jobs:
       - name: Set up .NET Core
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.x'
+          dotnet-version: '8.0.x'
 
       - name: Build with dotnet
         run: dotnet build --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+        run: dotnet publish MuniTrack-API/00-MuniTrackAPI.csproj -c Release -o ./publish
+
+      - name: Verify published authentication library
+        shell: pwsh
+        run: |
+          if (-not (Test-Path './publish/00-MuniTrackAPI.deps.json')) {
+            throw 'Falta el archivo de dependencias de la API.'
+          }
+          if (-not (Test-Path './publish/Microsoft.IdentityModel.Protocols.dll')) {
+            throw 'Falta Microsoft.IdentityModel.Protocols.dll en la publicación.'
+          }
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          path: ./publish
 
   deploy:
     runs-on: windows-latest
@@ -62,4 +72,3 @@ jobs:
           app-name: 'munitrack-api'
           slot-name: 'Production'
           package: .
-          
