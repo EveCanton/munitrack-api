@@ -9,20 +9,21 @@ namespace Infrastructure.ExternalServices;
 
 public class GeorefClient : IGeographyService
 {
+    public const string ClientName = "georefHttpClient";
+
     private readonly HttpClient _httpClient;
 
-    public GeorefClient(HttpClient httpClient)
+    public GeorefClient(IHttpClientFactory httpClientFactory)
     {
-        _httpClient = httpClient;
+        _httpClient = httpClientFactory.CreateClient(ClientName);
     }
 
-    public async Task<NormalizedAddressDto> NormalizeAddressAsync(
-        string address)
+    public async Task<NormalizedAddressDto> NormalizeAddressAsync(string address)
     {
         var requestUri =
             $"direcciones?direccion={Uri.EscapeDataString(address.Trim())}" +
             "&provincia=Santa%20Fe&localidad_censal=Granadero%20Baigorria&max=1";
-
+        //prepara la dirección para incluirla en la url y limita la ubicación
         try
         {
             using var response = await _httpClient.GetAsync(requestUri);
@@ -69,43 +70,32 @@ public class GeorefClient : IGeographyService
             throw new ExternalServiceException("Georef devolvió una respuesta inválida.", exception);
         }
     }
+}
 
-    private class GeorefResponse
-    {
-        [JsonPropertyName("direcciones")]
-        public List<GeorefAddress>? Direcciones { get; set; }
-    }
+public class GeorefResponse
+{
+    public List<GeorefAddress>? Direcciones { get; set; }
+}
 
-    private class GeorefAddress
-    {
-        [JsonPropertyName("nomenclatura")]
-        public string Nomenclatura { get; set; } = string.Empty;
+public class GeorefAddress
+{
+    public string Nomenclatura { get; set; } = string.Empty;
+    public GeorefNamedItem? Provincia { get; set; }
+    public GeorefNamedItem? Municipio { get; set; }
 
-        [JsonPropertyName("provincia")]
-        public NamedItem? Provincia { get; set; }
+    [JsonPropertyName("localidad_censal")]
+    public GeorefNamedItem? Localidad { get; set; }
 
-        [JsonPropertyName("municipio")]
-        public NamedItem? Municipio { get; set; }
+    public GeorefLocation? Ubicacion { get; set; }
+}
 
-        [JsonPropertyName("localidad_censal")]
-        public NamedItem? Localidad { get; set; }
+public class GeorefNamedItem
+{
+    public string? Nombre { get; set; }
+}
 
-        [JsonPropertyName("ubicacion")]
-        public Location? Ubicacion { get; set; }
-    }
-
-    private class NamedItem
-    {
-        [JsonPropertyName("nombre")]
-        public string? Nombre { get; set; }
-    }
-
-    private class Location
-    {
-        [JsonPropertyName("lat")]
-        public double? Lat { get; set; }
-
-        [JsonPropertyName("lon")]
-        public double? Lon { get; set; }
-    }
+public class GeorefLocation
+{
+    public double? Lat { get; set; }
+    public double? Lon { get; set; }
 }

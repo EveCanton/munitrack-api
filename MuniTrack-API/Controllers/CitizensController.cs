@@ -40,7 +40,7 @@ public class CitizensController : ControllerBase
         CitizenRequest request)
     {
         var result = await _citizenService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetByDni), new { dni = result.Citizen.Dni }, result);
+        return CreatedAtAction("GetByDni", new { dni = result.Citizen.Dni }, result);
     }
 
     [Authorize(Policy = AuthorizationPolicies.MunicipalAccess)]

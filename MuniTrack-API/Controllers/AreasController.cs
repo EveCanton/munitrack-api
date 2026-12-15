@@ -33,7 +33,7 @@ public class AreasController : ControllerBase
     public async Task<ActionResult<AreaDto>> Create(AreaRequest request)
     {
         var result = await _areaService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        return CreatedAtAction("GetById", new { id = result.Id }, result);
     }
 
     [HttpPut("{id:int}")]

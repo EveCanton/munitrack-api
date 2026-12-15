@@ -34,7 +34,7 @@ public class IncidentsController : ControllerBase
         CreateIncidenceRequest request)
     {
         var result = await _incidenceService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        return CreatedAtAction("GetById", new { id = result.Id }, result);
     }
 
     [HttpPut("{id:int}")]

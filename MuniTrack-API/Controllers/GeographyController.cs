@@ -18,14 +18,13 @@ public class GeographyController : ControllerBase
     }
 
     [HttpGet("normalize-address")]
-    public async Task<ActionResult<NormalizedAddressDto>> NormalizeAddress(
-        [FromQuery] string address)
+    public async Task<ActionResult<NormalizedAddressDto>> NormalizeAddress([FromQuery] string address)
     {
         if (string.IsNullOrWhiteSpace(address))
         {
             return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
             {
-                [nameof(address)] = ["La dirección es obligatoria."]
+                ["address"] = ["La dirección es obligatoria."]
             }));
         }
 

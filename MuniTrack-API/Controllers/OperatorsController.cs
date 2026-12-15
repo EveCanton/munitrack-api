@@ -35,7 +35,7 @@ public class OperatorsController : ControllerBase
         CreateOperatorRequest request)
     {
         var result = await _operatorService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetByLegajo), new { legajo = result.NLegajo }, result);
+        return CreatedAtAction("GetByLegajo", new { legajo = result.NLegajo }, result);
     }
 
     [Authorize(Policy = AuthorizationPolicies.OperatorManagement)]

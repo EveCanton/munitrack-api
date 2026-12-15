@@ -147,16 +147,27 @@ builder.Services.AddScoped<IOperatorRepository, OperatorRepository>();
 builder.Services.AddScoped<ICitizenRepository, CitizenRepository>();
 builder.Services.AddScoped<IIncidenceRepository, IncidenceRepository>();
 builder.Services.AddScoped<IAreaRepository, AreaRepository>();
+builder.Services.AddScoped<IGeographyService, GeorefClient>();
 
-builder.Services.AddHttpClient<IGeographyService, GeorefClient>(client =>
+ApiClientConfiguration georefResilienceConfiguration = new()
+{
+    RetryDelays =
+    [
+        TimeSpan.FromMilliseconds(200),
+        TimeSpan.FromMilliseconds(500),
+        TimeSpan.FromSeconds(1)
+    ],
+    HandledEventsAllowedBeforeBreaking = 5,
+    DurationOfBreakInSeconds = 30
+};
+
+builder.Services.AddHttpClient(GeorefClient.ClientName, client =>
     {
-        client.BaseAddress = new Uri(builder.Configuration["Georef:BaseUrl"]
-            ?? "https://apis.datos.gob.ar/georef/api/v2.0/");
+        client.BaseAddress = new Uri("https://apis.datos.gob.ar/georef/api/v2.0/");
         client.Timeout = TimeSpan.FromSeconds(20);
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("MuniTrack/1.0");
     })
-    .AddPolicyHandler(GeorefResiliencePolicies.CreateCircuitBreakerPolicy())
-    .AddPolicyHandler(GeorefResiliencePolicies.CreateRetryPolicy());
+    .AddPolicyHandler(GeorefResiliencePolicies.CreateCircuitBreakerPolicy(georefResilienceConfiguration))
+    .AddPolicyHandler(GeorefResiliencePolicies.CreateRetryPolicy(georefResilienceConfiguration));
 
 var app = builder.Build();
 
