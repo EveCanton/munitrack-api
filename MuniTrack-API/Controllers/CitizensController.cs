@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Application.Dtos;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -88,7 +88,7 @@ public class CitizensController : ControllerBase
 
     private int GetSubject()
     {
-        var subject = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        var subject = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         return int.TryParse(subject, out var id)
             ? id
             : throw new UnauthorizedAccessException("El token no contiene un identificador válido.");
