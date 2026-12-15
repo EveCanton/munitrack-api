@@ -4,7 +4,7 @@ namespace Application.Interfaces;
 
 public interface IAuthService
 {
-    Task<AuthResponse?> LoginOperatorAsync(OperatorLoginRequest request);
-    Task<AuthResponse?> LoginCitizenAsync(CitizenLoginRequest request);
+    Task<AuthenticatedUserDto?> ValidateOperatorAsync(OperatorLoginRequest request);
+    Task<AuthenticatedUserDto?> ValidateCitizenAsync(CitizenLoginRequest request);
     Task ChangeCitizenPasswordAsync(int citizenDni, ChangePasswordRequest request);
 }

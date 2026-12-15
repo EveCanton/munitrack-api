@@ -37,6 +37,15 @@ public class AuthUserDto
     public Role Role { get; set; }
 }
 
+public class AuthenticatedUserDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public Role Role { get; set; }
+    public bool MustChangePassword { get; set; }
+}
+
 public class AuthResponse
 {
     public string AccessToken { get; set; } = string.Empty;

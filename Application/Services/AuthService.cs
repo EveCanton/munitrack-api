@@ -1,13 +1,8 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using Application.Common;
 using Application.Dtos;
 using Application.Interfaces;
 using Domain.Enum;
 using Domain.Interfaces;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Application.Services;
 
@@ -15,19 +10,16 @@ public class AuthService : IAuthService
 {
     private readonly IOperatorRepository _operatorRepository;
     private readonly ICitizenRepository _citizenRepository;
-    private readonly IConfiguration _configuration;
 
     public AuthService(
         IOperatorRepository operatorRepository,
-        ICitizenRepository citizenRepository,
-        IConfiguration configuration)
+        ICitizenRepository citizenRepository)
     {
         _operatorRepository = operatorRepository;
         _citizenRepository = citizenRepository;
-        _configuration = configuration;
     }
 
-    public async Task<AuthResponse?> LoginOperatorAsync(
+    public async Task<AuthenticatedUserDto?> ValidateOperatorAsync(
         OperatorLoginRequest request)
     {
         var operatorEntity = await _operatorRepository.GetByLegajoAsync(request.NLegajo);
@@ -36,11 +28,16 @@ public class AuthService : IAuthService
             return null;
         }
 
-        return CreateAuthResponse(operatorEntity.NLegajo.ToString(), operatorEntity.Name,
-            operatorEntity.LastName, operatorEntity.Role, false);
+        return new AuthenticatedUserDto
+        {
+            Id = operatorEntity.NLegajo.ToString(),
+            Name = operatorEntity.Name,
+            LastName = operatorEntity.LastName,
+            Role = operatorEntity.Role
+        };
     }
 
-    public async Task<AuthResponse?> LoginCitizenAsync(
+    public async Task<AuthenticatedUserDto?> ValidateCitizenAsync(
         CitizenLoginRequest request)
     {
         var citizen = await _citizenRepository.GetByDniAsync(request.Dni);
@@ -49,8 +46,14 @@ public class AuthService : IAuthService
             return null;
         }
 
-        return CreateAuthResponse(citizen.DNI.ToString(), citizen.Name,
-            citizen.LastName, Role.Citizen, citizen.MustChangePassword);
+        return new AuthenticatedUserDto
+        {
+            Id = citizen.DNI.ToString(),
+            Name = citizen.Name,
+            LastName = citizen.LastName,
+            Role = Role.Citizen,
+            MustChangePassword = citizen.MustChangePassword
+        };
     }
 
     public async Task ChangeCitizenPasswordAsync(
@@ -73,50 +76,5 @@ public class AuthService : IAuthService
         citizen.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, workFactor: 12);
         citizen.MustChangePassword = false;
         await _citizenRepository.SaveChangesAsync();
-    }
-
-    private AuthResponse CreateAuthResponse(
-        string id, string name, string lastName, Role role, bool mustChangePassword)
-    {
-        var authentication = _configuration.GetSection("Authentication");
-        var issuer = authentication["Issuer"]
-            ?? throw new InvalidOperationException("Authentication:Issuer es obligatorio.");
-        var audience = authentication["Audience"]
-            ?? throw new InvalidOperationException("Authentication:Audience es obligatorio.");
-        var secretForKey = authentication["SecretForKey"]
-            ?? throw new InvalidOperationException("Authentication:SecretForKey es obligatorio.");
-        var expirationMinutes = authentication.GetValue<int?>("ExpirationMinutes") ?? 60;
-        var now = DateTime.UtcNow;
-        var expiresAt = now.AddMinutes(expirationMinutes);
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretForKey));
-        var claims = new[]
-        {
-            new Claim(JwtRegisteredClaimNames.Sub, id),
-            new Claim(JwtRegisteredClaimNames.GivenName, name),
-            new Claim(JwtRegisteredClaimNames.FamilyName, lastName),
-            new Claim("role", role.ToString()),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-        };
-
-        var token = new JwtSecurityToken(
-            issuer,
-            audience,
-            claims,
-            notBefore: now,
-            expires: expiresAt,
-            signingCredentials: new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
-
-        return new AuthResponse
-        {
-            AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
-            ExpiresAt = expiresAt,
-            MustChangePassword = mustChangePassword,
-            User = new AuthUserDto
-            {
-                Id = id,
-                DisplayName = $"{name} {lastName}",
-                Role = role
-            }
-        };
     }
 }
